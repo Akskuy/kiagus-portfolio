@@ -292,3 +292,14 @@ body[data-view=contacts] #contacts.active .contact-wrap > :is(h2,.channels,form)
 @media (min-aspect-ratio: 1/1) {
   .rail.optical { height:min(58dvh,calc(var(--lens-card) * .85)); }
 }
+
+/* Fit the introduction and project copy into the existing hero and gallery. */
+.enter { width:min(100% - 2 * var(--pad), 41ch);text-align:center }
+.enter p { color:#fff;text-shadow:0 1px 8px #160e05;line-height:1.4 }
+.enter a { display:grid;justify-items:center;gap:8px }
+.caption { width:min(100% - 2 * var(--pad), 660px);justify-content:center }
+.caption button { flex:none }
+.caption > div { flex:1;min-width:0 }
+#home h1 span:nth-child(2) { max-width:calc(100% - 2 * var(--pad));text-align:right }
+.jobs summary>span { max-width:calc(100% - 1.4em) }
+.reading article p + p { margin-top:1em }

@@ -1,9 +1,80 @@
 const $ = selector => document.querySelector(selector);
 const $$ = selector => [...document.querySelectorAll(selector)];
 const covers = [
-  { slug: 'ai-engineering', category: 'ai', name: 'AI Engineering', alt: 'Concept artwork of an illuminated neural lattice in an amber cube' },
-  { slug: 'data-science', category: 'data', name: 'Data Science', alt: 'Concept artwork of layered blue topographic contours' },
-  { slug: '3d-motion', category: 'visual', name: '3D & Motion Design', alt: 'Concept artwork of an orange machined impeller' },
+  {
+    "slug": "ai-engineering",
+    "category": "ai",
+    "name": "AK Studio",
+    "alt": "Decorative abstract artwork of a neural lattice",
+    "subtitle": "An AI-assisted workflow for short-form video",
+    "summary": "Built a workflow for selecting and editing short clips from long videos. In the first week of Content Rewards, 38 videos reached an estimated 100,000+ combined views, based on my recollection.",
+    "sections": [
+      [
+        "Problem",
+        "Turning a two-hour video into four short clips used to take me around eight hours or more. I built AK Studio to simplify finding moments worth clipping and preparing them for editing."
+      ],
+      [
+        "Approach",
+        "I use signals such as frequently replayed YouTube sections, conversation context, keywords, and audio intensity to shortlist moments. I also check each clip against the campaign brief."
+      ],
+      [
+        "Workflow",
+        "For recurring campaigns, I created a reusable /clip instruction to read the brief and prepare editing directions. I then pass those directions to Codex CLI for the next stage of the workflow."
+      ],
+      [
+        "Results",
+        "In the first week of Content Rewards, 38 videos made using this workflow reached an estimated 100,000+ combined views, based on my recollection."
+      ],
+      [
+        "Current use",
+        "I use AK Studio in my own freelance work."
+      ]
+    ]
+  },
+  {
+    "slug": "data-science",
+    "category": "data",
+    "name": "Pertamina Maintenance and Construction",
+    "alt": "Decorative abstract artwork of layered blue contours",
+    "subtitle": "Supplier data prototype",
+    "summary": "Built a prototype to centralize supplier and vendor records and explored blockchain to help protect record integrity.",
+    "sections": [
+      [
+        "Problem",
+        "Supplier and vendor records were scattered across office computers. Staff had to coordinate access and sharing across roles."
+      ],
+      [
+        "Contribution",
+        "I built an application prototype to bring records into one place and explored blockchain in the context of record integrity."
+      ],
+      [
+        "Outcome",
+        "The prototype received positive feedback from my supervisor. It stayed outside operational use because access to internal data was restricted."
+      ]
+    ]
+  },
+  {
+    "slug": "3d-motion",
+    "category": "visual",
+    "name": "Elnusa Petrofin",
+    "alt": "Decorative abstract artwork of a machined impeller",
+    "subtitle": "Site monitoring and incident reporting",
+    "summary": "Built a monitoring application that connected operator reports to a live dashboard and routed findings through Microsoft Teams.",
+    "sections": [
+      [
+        "Problem",
+        "Operators monitored CCTV and logged findings in Excel."
+      ],
+      [
+        "Contribution",
+        "I built an in-app reporting form connected to a live dashboard, with Microsoft Teams notifications for reported findings."
+      ],
+      [
+        "How it worked",
+        "Operators identified and recorded incidents. The application handled the reporting and notification flow."
+      ]
+    ]
+  }
 ];
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 let view = '';
@@ -21,13 +92,15 @@ function cards() { return [...rail.querySelectorAll('.card')]; }
 function visibleCovers() { return covers.filter(c => category === 'all' || c.category === category); }
 function wrap(value, count) { return ((value % count) + count) % count; }
 function updateCaption(slug) {
-  const title = covers.find(c => c.slug === slug).name;
+  const project = covers.find(c => c.slug === slug);
+  const title = project.name;
   active = slug;
   const caption = $('.caption strong');
   if (caption.textContent !== title && !reduced) {
     caption.animate([{opacity:0,filter:'blur(4px)',translate:'0 3px'},{opacity:1,filter:'none',translate:'0 0'}],{duration:280});
   }
   caption.textContent = title;
+  $('.caption small').textContent = project.summary;
   for (const el of cards()) {
     const selected = el.dataset.slug === slug;
     el.classList.toggle('selected', selected);
@@ -112,7 +185,7 @@ function renderGallery() {
   for(const cover of list){
     const link=document.createElement('a');
     link.className='card';link.href='/work/'+cover.slug+'/';link.dataset.slug=cover.slug;
-    link.setAttribute('aria-label','Open '+cover.name+' concept cover');
+    link.setAttribute('aria-label','Open project: '+cover.name);
     const media=document.createElement('span');media.className='cover';
     const image=new Image();image.src='/assets/'+cover.slug+'.webp';image.alt=cover.alt;
     image.onload=()=>{lastPaint=-Infinity;scheduleStrip();};media.append(image);
@@ -123,7 +196,7 @@ function renderGallery() {
       media.append(film);
     }
     const label=document.createElement('span');label.className='card-text';label.textContent=cover.name;
-    const note=document.createElement('small');note.textContent='Concept cover · Project slot';
+    const note=document.createElement('small');note.textContent=cover.summary;
     label.append(note);link.append(media,label);rail.append(link);
   }
   if(mode==='strip' && lens) rail.prepend(screen);
@@ -364,8 +437,15 @@ function showRoute(path = location.pathname) {
     active = cover.slug;
     if (!visibleCovers().some(c => c.slug === active)) category = 'all';
     $('#case-title').textContent = cover.name;
-    $('#case-cover').src = '/assets/' + cover.slug + '.webp';
-    $('#case-cover').alt = cover.alt;
+    $('#case-subtitle').textContent = cover.subtitle;
+    $('#case-notes').replaceChildren(...cover.sections.map(([label, copy]) => {
+      const paragraph = document.createElement('p');
+      paragraph.className = 'case-note';
+      const heading = document.createElement('strong');
+      heading.textContent = label;
+      paragraph.append(heading, document.createElement('br'), copy);
+      return paragraph;
+    }));
     $('#next-case').href = '/work/' + covers[(covers.indexOf(cover) + 1) % covers.length].slug + '/';
     $('#case').scrollTop = 0;
   }
@@ -384,6 +464,7 @@ function showRoute(path = location.pathname) {
     else a.removeAttribute('aria-current');
   }
   document.title = (cover ? cover.name : {home:'Portfolio',portfolio:'Work',about:'About',contacts:'Contacts'}[next]) + ' — Kiagus Arif Rahman';
+  $('meta[name="description"]').content = cover ? cover.subtitle + '.' : "Kiagus Arif Rahman is an AI Engineer and Data Science undergraduate at ITS. He builds applications and workflows for operational work.";
   if (changed && next === 'about') $('#about').scrollTop = 0;
   updateWash();
   if (next === 'portfolio') renderGallery();
@@ -671,7 +752,7 @@ async function startIntro(){
 }
 
 const aboutScroll=$('#about');
-const readingLines=$$('.reading article h3,.reading article dt,.reading article dd,.reading article>p,.jobs details,.reading .dark-button');
+const readingLines=$$('.reading article h3,.reading article dt,.reading article dd,.reading article>p,.reading article>div:not(.jobs)>p,.jobs details,.reading .dark-button');
 if(!reduced && 'IntersectionObserver' in window){
   const readingObserver=new IntersectionObserver(entries=>{
     const entering=entries.filter(entry=>entry.isIntersecting && !entry.target.classList.contains('read-in'));
