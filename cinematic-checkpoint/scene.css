@@ -315,9 +315,6 @@ body[data-view=contacts] #contacts.active .contact-wrap > :is(h2,.channels,form)
 @media (prefers-reduced-motion:no-preference) {
   .headline-live h1 b.particle-title { animation:none; }
 }
-.about-proof { border-top:1px solid #291a1555;padding:clamp(28px,5vw,60px) 0; }
-.about-proof h3 { font-size:.9rem; }
-.proof-link { font-size:.9rem;text-decoration:underline;text-underline-offset:3px; }
 
 @media (hover: hover) and (pointer: fine) {
   #home h1 .particle-title { pointer-events:auto; }
@@ -387,18 +384,11 @@ body[data-view=contacts] #contacts.active .contact-wrap > :is(h2,.channels,form)
 .role-list > div { width:min(80%,480px);border-block-start:1px solid #291a1533;padding-top:14px; }
 .role-list > div:first-child { justify-self:end;text-align:right; }
 .role-list dt { font-size:clamp(1.5rem,3vw,2.15rem); }
-.workflow-overview { display:grid;grid-template-columns:minmax(125px,.6fr) 2fr;gap:clamp(12px,4vw,34px);margin:20px 0; }
-.workflow-total strong { display:block;color:var(--red);font-size:clamp(2.75rem,7vw,4rem);line-height:1;font-variant-numeric:tabular-nums; }
-.workflow-stages { margin:0;padding-inline-start:1.2rem; }
-.workflow-stages li + li { margin-top:12px; }
-.workflow-stages h4,.workflow-stages p { margin:0; }
-.workflow-stages h4 { font-size:1rem; }
 .about-community { padding-block:12px;border-top:1px solid #291a1533;font-size:.87rem; }
 .about-community summary { cursor:pointer; }
 .about-community dl { margin-block:14px 0; }
 .about-community dt { font-size:1rem; }
 @media(max-width:680px) {
-  .workflow-overview { grid-template-columns:1fr; }
   .role-list > div { width:min(92%,480px); }
 }
 @media(orientation:portrait) {

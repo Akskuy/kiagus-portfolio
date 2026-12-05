@@ -912,24 +912,6 @@ async function startIntro(){
 startIntro();
 
 if (!reduced && 'IntersectionObserver' in window) {
-  const count = $('#workflow-count');
-  const total = Number(count.textContent);
-  const counterObserver = new IntersectionObserver(entries => {
-    if(view!=='about'||!entries.some(entry=>entry.isIntersecting)) return;
-    counterObserver.disconnect();
-    const start = performance.now();
-    function countStages(time) {
-      const step = Math.min(total, 1 + Math.floor(Math.max(0,time-start)/240));
-      count.textContent = step;
-      if(step<total) requestAnimationFrame(countStages);
-    }
-    count.textContent='1';
-    requestAnimationFrame(countStages);
-  }, {root:$('#about'),threshold:.5});
-  counterObserver.observe(count);
-}
-
-if (!reduced && 'IntersectionObserver' in window) {
   const canvas=document.createElement('canvas');
   canvas.className='title-dots';
   canvas.setAttribute('aria-hidden','true');
@@ -941,7 +923,7 @@ if (!reduced && 'IntersectionObserver' in window) {
     '#home .particle-title','#about .bio-hero h2','#about .bio-hero p',
     '#about .reading h3','#about .reading h4','#about .reading p','#about .reading dt','#about .reading dd',
     '#about .reading summary',
-    '#about .proof-link','#about .reading .dark-button',
+    '#about .reading .dark-button',
   ].join(',');
   const entries=new Map($$(selector).map(element=>{
     const entry={element, panel:element.closest('.panel'), visible:false, shown:false};
