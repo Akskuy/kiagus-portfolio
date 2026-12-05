@@ -810,7 +810,7 @@ if (!reduced && 'IntersectionObserver' in window) {
 
   const selector=[
     '#home .particle-title','#about .bio-hero h2','#about .bio-hero p',
-    '#about .reading h3','#about .reading p','#about .reading dt','#about .reading dd',
+    '#about .reading h3','#about .reading h4','#about .reading p','#about .reading dt','#about .reading dd',
     '#about .reading summary','#about .about-metrics strong','#about .about-metrics span',
     '#about .proof-link','#about .reading .dark-button',
   ].join(',');

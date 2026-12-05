@@ -337,3 +337,38 @@ body[data-view=contacts] #contacts.active .contact-wrap > :is(h2,.channels,form)
 @media (hover: hover) and (pointer: fine) {
   #home h1 .particle-title { pointer-events:auto; }
 }
+
+.about-tools,.about-awards {
+  border-top:1px solid #291a1555;
+  padding-block:clamp(42px,8dvh,95px);
+}
+.about-tools>h3,.about-awards>h3 { margin-bottom:24px; }
+.tool-group + .tool-group { margin-top:26px; }
+.tool-group h4 { font-size:.81rem;font-weight:650;margin:0 0 10px; }
+.tool-marquee { overflow:hidden;mask-image:linear-gradient(to right,transparent,#000 5%,#000 95%,transparent); }
+.tool-track { display:flex;width:max-content;animation:tools-drift 25s linear infinite; }
+.tool-group:nth-of-type(even) .tool-track { animation-duration:31s; }
+#about:not(.active) .tool-track,.tool-marquee:hover .tool-track { animation-play-state:paused; }
+@keyframes tools-drift { from {transform:translateX(-33.333333%)} to {transform:translateX(0)} }
+.tool-set { display:flex;flex:none;gap:10px;padding:0 10px 0 0;margin:0;list-style:none; }
+.tool-set li,.employer-logos a,.award-card { border:1px solid #291a1533;background:#f9eed9b5; }
+.tool-set li { display:grid;place-items:center;width:clamp(75px,12vw,110px);height:clamp(65px,10vw,85px);border-radius:6px; }
+.tool-set img { width:clamp(33px,6vw,44px);height:clamp(33px,6vw,44px);object-fit:contain; }
+.tool-set span { max-width:10ch;text-align:center;font-size:.73rem;line-height:1.15;font-weight:750; }
+.employer-logos,.award-grid { display:grid;gap:12px; }
+.employer-logos { grid-template-columns:repeat(2,minmax(0,1fr));margin-bottom:14px; }
+.employer-logos a { display:grid;place-items:center;min-height:80px;padding:13px;border-radius:6px; }
+.employer-logos a:hover,.employer-logos a:focus-visible { background:#faf1e2; }
+.employer-logos img { width:min(100%,176px);height:52px;object-fit:contain; }
+.award-grid { grid-template-columns:repeat(3,minmax(0,1fr));margin:0; }
+.award-card { min-width:0;padding:clamp(16px,3vw,24px);border-radius:6px; }
+.award-photo { margin:0 0 14px; }
+.award-photo:empty { display:none; }
+.award-photo img { display:block;width:100%;aspect-ratio:4/3;object-fit:contain; }
+@media(max-width:680px) { .award-grid { grid-template-columns:1fr; } }
+@media(prefers-reduced-motion:reduce) {
+  .tool-marquee { mask-image:none; }
+  .tool-track { width:auto;animation:none; }
+  .tool-set { flex-wrap:wrap;padding:0; }
+  .tool-set[aria-hidden] { display:none; }
+}
