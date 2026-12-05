@@ -172,7 +172,7 @@ function ringProject(x, width, cardWidth) {
   };
 }
 function drawStripFrame(width, height, coverWidth, bandAt) {
-  const margin = Math.min(22, coverWidth * .06) * frameExpansion;
+  const margin = Math.max(6, Math.min(9, coverWidth * .02)) + Math.min(22, coverWidth * .06) * frameExpansion;
   const halfWidth = coverWidth / 2;
   const span = halfWidth + margin;
   const xAt = (side, offset) => width / 2 + (offset / halfWidth) * span + side;
@@ -507,9 +507,46 @@ function navigate(path) {
   history.pushState({}, '', path);
   changeRoute();
 }
-function changeRoute(path = location.pathname + location.search) {
+const galleryChrome = $$('#portfolio .gallery-bar, #portfolio .caption');
+function enterFilmstrip() {
+  rail.animate([
+    {transform:'perspective(850px) translate3d(0, 8%, 610px) rotateX(-8deg)',opacity:0,filter:'blur(8px)'},
+    {opacity:1,offset:.32},
+    {transform:'perspective(850px) translate3d(0, 0, 0) rotateX(0deg)',opacity:1,filter:'blur(0)'}
+  ], {duration:650,easing:'cubic-bezier(.16,.75,.25,1)'});
+  for(const element of galleryChrome) {
+    element.animate([{opacity:0,translate:'0 7px'},{opacity:1,translate:'0 0'}], {
+      duration:320,delay:180,fill:'backwards',easing:'ease-out'
+    });
+  }
+}
+function exitFilmstrip(path) {
+  const controller = new AbortController();
+  transition = controller;
+  const animations = [rail.animate([
+    {transform:'perspective(850px) translate3d(0, 0, 0) rotateX(0deg)',opacity:1,filter:'blur(0)'},
+    {opacity:1,offset:.53},
+    {transform:'perspective(850px) translate3d(0, -13%, 660px) rotateX(8deg)',opacity:0,filter:'blur(9px)'}
+  ], {duration:440,easing:'cubic-bezier(.42,0,.78,.58)',fill:'forwards'})];
+  for(const element of galleryChrome) {
+    animations.push(element.animate([{opacity:1},{opacity:0}], {duration:180,fill:'forwards'}));
+  }
+  controller.signal.addEventListener('abort', () => animations.forEach(animation=>animation.cancel()), {once:true});
+  animations[0].finished.then(() => {
+    if(controller.signal.aborted) return;
+    $('#portfolio').classList.add('filmstrip-departed');
+    const target = pendingHistory ?? path;
+    pendingHistory = undefined;
+    changeRoute(target, true);
+  }).catch(()=>{});
+}
+function changeRoute(path = location.pathname + location.search, afterFilmstrip = false) {
   stopPortraitTransition();
   const { next } = route(path);
+  if (!reduced && !afterFilmstrip && view === 'portfolio' && next !== 'portfolio' && mode === 'strip') {
+    exitFilmstrip(path);
+    return;
+  }
   const fromBody = ['home','portfolio'].includes(view) && next === 'about';
   const fromFace = view === 'about' && ['home','portfolio'].includes(next);
   const intoContacts = view === 'about' && next === 'contacts';
@@ -543,6 +580,7 @@ function showRoute(path = location.pathname + location.search) {
   }
   document.body.classList.toggle('leaving-face', !document.body.classList.contains('film-route') && (view === 'about' || view === 'contacts') && (next === 'portfolio' || next === 'home'));
   const changed = next !== view;
+  const comingFromPanel = Boolean(view);
   view = next;
   document.body.dataset.view = next;
   for (const panel of $$('.panel')) {
@@ -559,7 +597,11 @@ function showRoute(path = location.pathname + location.search) {
   $('meta[name="description"]').content = cover ? cover.subtitle + '.' : "Kiagus Arif Rahman is an AI Engineer and Data Science undergraduate at ITS. He builds applications and workflows for operational work.";
   if (changed && next === 'about') $('#about').scrollTop = 0;
   updateWash();
-  if (next === 'portfolio') renderGallery();
+  if (next === 'portfolio') {
+    $('#portfolio').classList.remove('filmstrip-departed');
+    renderGallery();
+    if (!reduced && changed && comingFromPanel && mode === 'strip') enterFilmstrip();
+  }
   if (next !== 'home') $('#intro').hidden = true;
   document.body.classList.toggle('headline-live', next === 'home' && $('#intro').hidden);
 }

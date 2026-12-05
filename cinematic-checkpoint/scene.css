@@ -392,3 +392,7 @@ body[data-view=contacts] #contacts.active .contact-wrap > :is(h2,.channels,form)
 @media(prefers-reduced-motion:reduce) {
   .rail.optical::after { animation:none; }
 }
+
+#portfolio.filmstrip-departed > :is(.rail,.gallery-bar,.caption) {
+  visibility:hidden;
+}
