@@ -386,10 +386,20 @@ function showRoute(path = location.pathname) {
   if (next !== 'home') $('#intro').hidden = true;
   document.body.classList.toggle('headline-live', next === 'home' && $('#intro').hidden);
 }
+const blockedLinkAnimations = new WeakMap();
 document.addEventListener('click', e => {
   const a = e.target.closest('a[href]');
   if (!a || a.origin !== location.origin || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
-  e.preventDefault(); navigate(a.pathname);
+  e.preventDefault();
+  if (transition && a.closest('header')) {
+    blockedLinkAnimations.get(a)?.cancel();
+    const frames = reduced
+      ? [{opacity:1},{opacity:.62},{opacity:1}]
+      : [0,-4,4,-3,2,0].map(x => ({transform:`translateX(${x}px)`}));
+    blockedLinkAnimations.set(a, a.animate(frames, {duration:260, easing:'ease-out'}));
+    return;
+  }
+  navigate(a.pathname);
 });
 window.addEventListener('popstate', () => {
   if (transition) pendingHistory = location.pathname;
