@@ -181,6 +181,17 @@ function updateWash() {
 $('#about').addEventListener('scroll',updateWash,{passive:true});
 const transitionVideo = $('#portrait-motion');
 let transition;
+let pendingHistory;
+function finishNavigation(controller) {
+  if (controller.signal.aborted) return;
+  controller.abort();
+  transition = undefined;
+  if (pendingHistory) {
+    const path = pendingHistory;
+    pendingHistory = undefined;
+    changeRoute(path);
+  }
+}
 function stopPortraitTransition() {
   transition?.abort();
   transition = undefined;
@@ -198,19 +209,22 @@ function portraitTransition(path, from, to, controller = new AbortController(), 
     settled = true;
     clearTimeout(deadline);
     clearTimeout(startup);
-    if (continueRoute && location.pathname === path) {
+    if (continueRoute) {
       continueRoute(controller);
       video.classList.remove('playing');
       if (!played) video.pause();
       return;
     }
-    controller.abort();
-    transition = undefined;
-    if (location.pathname === path) showRoute();
-    // Hold the last frame over the destination while its text settles.
-    video.classList.remove('playing');
-    document.body.classList.remove('film-route');
     if (!played) video.pause();
+    showRoute(path);
+    // Paint the matching still under the held frame before releasing the film.
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      if (signal.aborted) return;
+      video.classList.remove('playing');
+      document.body.classList.remove('film-route');
+      const release = setTimeout(() => finishNavigation(controller), played ? 360 : 0);
+      signal.addEventListener('abort', () => clearTimeout(release), {once:true});
+    }));
   };
   const deadline = setTimeout(() => finish(), 5600);
   const startup = setTimeout(() => finish(), 1300);
@@ -294,18 +308,15 @@ function frameContacts(path, destination, controller = new AbortController(), fr
     if (!signal.aborted) callback();
   }));
   animations[0].finished.then(() => {
-    if (signal.aborted || location.pathname !== path) return;
+    if (signal.aborted) return;
     // The pullback begins with the same full-face frame we just revealed.
     if (pullBack) {
       portraitTransition(path, 'contacts', destination, controller, () => afterPaint(clearFrame));
       return;
     }
-    showRoute();
+    showRoute(path);
     document.body.classList.remove('film-route');
-    afterPaint(() => {
-      controller.abort();
-      transition=undefined;
-    });
+    afterPaint(() => finishNavigation(controller));
   }).catch(()=>{});
 }
 function route(path) {
@@ -315,29 +326,28 @@ function route(path) {
   return { cover, next };
 }
 function navigate(path) {
-  if (location.pathname === path) return;
+  if (transition || location.pathname === path) return;
   history.pushState({}, '', path);
   changeRoute();
 }
-function changeRoute() {
+function changeRoute(path = location.pathname) {
   stopPortraitTransition();
-  const { next } = route(location.pathname);
+  const { next } = route(path);
   const fromBody = ['home','portfolio'].includes(view) && next === 'about';
   const fromFace = view === 'about' && ['home','portfolio'].includes(next);
   const intoContacts = view === 'about' && next === 'contacts';
   const outOfContacts = view === 'contacts' && ['about','home','portfolio'].includes(next);
-  const path = location.pathname;
   const approachContacts = ['home','portfolio'].includes(view) && next === 'contacts';
   if (!reduced && approachContacts) {
     portraitTransition(path, view, next, undefined, undefined, controller => frameContacts(path, next, controller, true));
   } else if (!reduced && (intoContacts || outOfContacts) && face.naturalWidth) {
     frameContacts(path, next);
   }
-  else if (!reduced && (fromBody || fromFace)) portraitTransition(location.pathname, view, next);
-  else showRoute();
+  else if (!reduced && (fromBody || fromFace)) portraitTransition(path, view, next);
+  else showRoute(path);
 }
-function showRoute() {
-  const { cover, next } = route(location.pathname);
+function showRoute(path = location.pathname) {
+  const { cover, next } = route(path);
   if (cover) {
     active = cover.slug;
     if (!visibleCovers().some(c => c.slug === active)) category = 'all';
@@ -374,7 +384,10 @@ document.addEventListener('click', e => {
   if (!a || a.origin !== location.origin || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
   e.preventDefault(); navigate(a.pathname);
 });
-window.addEventListener('popstate',changeRoute);
+window.addEventListener('popstate', () => {
+  if (transition) pendingHistory = location.pathname;
+  else changeRoute();
+});
 window.addEventListener('keydown', e => {
   if (e.target.closest('input,textarea,select')) return;
   if (view === 'portfolio' && mode === 'strip' && ['ArrowLeft','ArrowRight'].includes(e.key)) { e.preventDefault(); step(e.key === 'ArrowRight' ? 1 : -1); }
@@ -399,7 +412,7 @@ showRoute();
 // Render the introduction from cached layers so a phone blends a handful of
 // bitmaps per frame instead of repainting individual grains during the reveal.
 const photo = $('#seated');
-const face = new Image(); face.src='/assets/portrait-close.webp';
+const face = new Image(); face.src='/assets/portrait-close-v2.webp';
 const bodyMask = new Image(); bodyMask.src='/assets/mask-seated.png';
 const faceMask = new Image(); faceMask.src='/assets/mask-close.png';
 const eyes = new Image(); eyes.src='/assets/eyes.webp';

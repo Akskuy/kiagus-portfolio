@@ -146,7 +146,7 @@ h1 b{padding:.10em .05em .18em;margin:-.10em -.05em -.18em}
 .stage { isolation:isolate }
 .stage .body-shot { background:#392319;transform:none;transform-origin:center }
 .stage .body-shot img { display:block;width:100%;height:100%;object-fit:cover;opacity:1;mask-image:none }
-.stage .closeup,.stage .ink-face { background-image:url('/assets/portrait-close.webp');background-position:center;background-size:cover;transform:none }
+.stage .closeup,.stage .ink-face { background-image:url('/assets/portrait-close-v2.webp');background-position:center;background-size:cover;transform:none }
 [data-view=about] .stage .closeup { transition:opacity .42s }
 [data-view=portfolio] .stage .body-shot { transform:scale(1.035) }
 .stage #portrait-motion { position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .34s;pointer-events:none }
