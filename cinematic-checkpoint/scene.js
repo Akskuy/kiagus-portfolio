@@ -101,10 +101,10 @@ const covers = [
   {
     "slug": "freelance",
     "page": "3d-motion",
-    "thumbnail": "/assets/project-covers/freelance-light.webp?v=2",
+    "thumbnail": "/assets/project-covers/freelance-light.webp?v=3",
     "category": "operations",
     "name": "Freelance Projects",
-    "alt": "Illustration of a video preview and multitrack editing timeline beside a CAD impeller",
+    "alt": "Illustration of sequential video frames and an editing timeline beside an industrial CAD model",
     "subtitle": "Websites, content, and AI-assisted workflows",
     "summary": "Worked on websites, company profiles, and video content for freelance projects.",
     "sections": [
