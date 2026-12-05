@@ -351,13 +351,13 @@ body[data-view=contacts] #contacts.active .contact-wrap > :is(h2,.channels,form)
 #about:not(.active) .tool-track,.tool-marquee:hover .tool-track { animation-play-state:paused; }
 @keyframes tools-drift { from {transform:translateX(-33.333333%)} to {transform:translateX(0)} }
 .tool-set { display:flex;flex:none;gap:10px;padding:0 10px 0 0;margin:0;list-style:none; }
-.tool-set li,.employer-logos a,.award-card { border:1px solid #291a1533;background:#f9eed9b5; }
+.tool-set li,.employer-logos > *,.award-card { border:1px solid #291a1533;background:#f9eed9b5; }
 .tool-set li { display:grid;place-items:center;width:clamp(75px,12vw,110px);height:clamp(65px,10vw,85px);border-radius:6px; }
 .tool-set img { width:clamp(33px,6vw,44px);height:clamp(33px,6vw,44px);object-fit:contain;filter:grayscale(1); }
 .tool-set span { max-width:10ch;text-align:center;font-size:.73rem;line-height:1.15;font-weight:750; }
 .employer-logos,.award-grid { display:grid;gap:12px; }
 .employer-logos { grid-template-columns:repeat(2,minmax(0,1fr));margin-bottom:14px; }
-.employer-logos a { display:grid;place-items:center;min-height:80px;padding:13px;border-radius:6px; }
+.employer-logos > * { display:grid;place-items:center;min-height:80px;padding:13px;border-radius:6px; }
 .employer-logos a:hover,.employer-logos a:focus-visible { background:#faf1e2; }
 .employer-logos img { width:min(100%,176px);height:52px;object-fit:contain; }
 .award-grid { grid-template-columns:repeat(3,minmax(0,1fr));margin:0; }
