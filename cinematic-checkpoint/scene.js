@@ -3,7 +3,7 @@ const $$ = selector => [...document.querySelectorAll(selector)];
 const covers = [
   {
     "slug": "ai-engineering",
-    "thumbnail": "/assets/project-covers/ak-studio.webp",
+    "thumbnail": "/assets/project-covers/ak-studio-light.webp",
     "category": "ai",
     "name": "AK Studio",
     "alt": "AK Studio logo",
@@ -101,7 +101,7 @@ const covers = [
   {
     "slug": "freelance",
     "page": "3d-motion",
-    "thumbnail": "/assets/project-covers/freelance.webp",
+    "thumbnail": "/assets/project-covers/freelance-light.webp",
     "category": "operations",
     "name": "Freelance Projects",
     "alt": "Illustration of a video editing timeline and an industrial impeller rendered in 3D and CAD wireframe",
