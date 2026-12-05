@@ -3,9 +3,10 @@ const $$ = selector => [...document.querySelectorAll(selector)];
 const covers = [
   {
     "slug": "ai-engineering",
+    "thumbnail": "/assets/project-covers/ak-studio.webp",
     "category": "ai",
     "name": "AK Studio",
-    "alt": "Decorative abstract artwork of a neural lattice",
+    "alt": "AK Studio logo",
     "subtitle": "An AI-assisted workflow for short-form video",
     "summary": "Built a workflow for selecting and editing short clips from long videos. In the first week of Content Rewards, 38 videos reached an estimated 100,000+ combined views, based on my recollection.",
     "sections": [
@@ -34,10 +35,10 @@ const covers = [
   {
     "slug": "its-survey",
     "page": "data-science",
-    "art": "data-science",
+    "thumbnail": "/assets/project-covers/its-survey.webp",
     "category": "data",
     "name": "Applied Survey & Data Processing",
-    "alt": "Decorative abstract artwork of layered blue contours",
+    "alt": "Department of Statistics, ITS logo",
     "subtitle": "Independent Team Project · Department of Statistics, ITS",
     "summary": "Helped design surveys, validate responses, and prepare datasets for an external organization.",
     "sections": [
@@ -53,9 +54,10 @@ const covers = [
   },
   {
     "slug": "data-science",
+    "thumbnail": "/assets/project-covers/pertamc.webp",
     "category": "operations",
     "name": "Pertamina Maintenance and Construction",
-    "alt": "Decorative abstract artwork of layered blue contours",
+    "alt": "Pertamina Maintenance and Construction logo",
     "subtitle": "Supplier data prototype",
     "summary": "Built a prototype to centralize supplier and vendor records and explored blockchain to help protect record integrity.",
     "sections": [
@@ -75,9 +77,10 @@ const covers = [
   },
   {
     "slug": "3d-motion",
+    "thumbnail": "/assets/project-covers/elnusa-petrofin.webp",
     "category": "operations",
     "name": "Elnusa Petrofin",
-    "alt": "Decorative abstract artwork of a machined impeller",
+    "alt": "Elnusa Petrofin logo",
     "subtitle": "Site monitoring and incident reporting",
     "summary": "Built a monitoring application that connected operator reports to a live dashboard and routed findings through Microsoft Teams.",
     "sections": [
@@ -98,10 +101,10 @@ const covers = [
   {
     "slug": "freelance",
     "page": "3d-motion",
-    "art": "3d-motion",
+    "thumbnail": "/assets/project-covers/freelance.webp",
     "category": "operations",
     "name": "Freelance Projects",
-    "alt": "Decorative abstract artwork of a machined impeller",
+    "alt": "Illustration of a video editing timeline and an industrial impeller rendered in 3D and CAD wireframe",
     "subtitle": "Websites, content, and AI-assisted workflows",
     "summary": "Worked on websites, company profiles, and video content for freelance projects.",
     "sections": [
@@ -147,10 +150,6 @@ function updateCaption(slug) {
   for (const el of cards()) {
     const selected = el.dataset.slug === slug;
     el.classList.toggle('selected', selected);
-    const video = el.querySelector('video');
-    if (video && selected && view === 'portfolio' && !reduced) {
-      if (video.paused) video.play().catch(()=>{});
-    } else video?.pause();
   }
   for(const b of $$('.caption button')) b.disabled = cards().length < 2;
 }
@@ -170,7 +169,6 @@ function drawStrip(time) {
   if(!count) return;
   const focused = entries[wrap(Math.round(position),count)];
   if(active !== focused.dataset.slug) updateCaption(focused.dataset.slug);
-  const video = focused.querySelector('video');
   const moving = position !== destination || !!drag;
   if(moving || time-lastPaint >= 40) {
     const width=rail.clientWidth, height=rail.clientHeight, cw=cardWidth(), gap=cw*.07;
@@ -189,9 +187,8 @@ function drawStrip(time) {
       el.style.left=left+'px';el.style.width=(right-left)+'px';
       el.tabIndex=focused===el ? 0 : -1;
       if(right<0 || left>width) continue;
-      const film=el.querySelector('video');
-      const img=film && focused===el && film.readyState>=2 ? film : el.querySelector('img');
-      const iw=img.videoWidth || img.naturalWidth, ih=img.videoHeight || img.naturalHeight;
+      const img=el.querySelector('img');
+      const iw=img.naturalWidth, ih=img.naturalHeight;
       if(!iw || !ih) continue;
       const ch=cw*.57, scale=Math.max(cw/iw,ch/ih), sw=cw/scale, sh=ch/scale;
       const sx=(iw-sw)/2, sy=(ih-sh)/2;
@@ -209,7 +206,7 @@ function drawStrip(time) {
     }
     lastPaint=time;
   }
-  if(moving || (video && !video.paused && !reduced)) scheduleStrip();
+  if(moving) scheduleStrip();
 }
 function scheduleStrip(){if(!galleryFrame)galleryFrame=requestAnimationFrame(drawStrip);}
 function centerCover(slug){
@@ -230,14 +227,8 @@ function renderGallery() {
     link.className='card';link.href=projectLink(cover);link.dataset.slug=cover.slug;
     link.setAttribute('aria-label','Open project: '+cover.name);
     const media=document.createElement('span');media.className='cover';
-    const image=new Image();image.src='/assets/'+(cover.art || cover.slug)+'.webp';image.alt=cover.alt;
+    const image=new Image();image.src=cover.thumbnail;image.alt=cover.alt;
     image.onload=()=>{lastPaint=-Infinity;scheduleStrip();};media.append(image);
-    if(!reduced){
-      const film=document.createElement('video');film.src='/assets/'+(cover.art || cover.slug)+'.mp4';
-      film.muted=true;film.playsInline=true;film.loop=true;film.preload='none';
-      film.addEventListener('playing',()=>{film.classList.add('ready');scheduleStrip();});
-      media.append(film);
-    }
     const label=document.createElement('span');label.className='card-text';label.textContent=cover.name;
     const note=document.createElement('small');note.textContent=cover.summary;
     label.append(note);link.append(media,label);rail.append(link);
@@ -515,7 +506,6 @@ function showRoute(path = location.pathname + location.search) {
   if (changed && next === 'about') $('#about').scrollTop = 0;
   updateWash();
   if (next === 'portfolio') renderGallery();
-  else for (const film of rail.querySelectorAll('video')) film.pause();
   if (next !== 'home') $('#intro').hidden = true;
   document.body.classList.toggle('headline-live', next === 'home' && $('#intro').hidden);
 }
