@@ -158,6 +158,19 @@ function projectX(value, width) {
   const t = value / (width / 2);
   return width / 2 + value * (1 + .085 * t * t);
 }
+const landscapeStrip = matchMedia('(min-aspect-ratio: 1/1)');
+const ringHalfCard = .34;
+const ringEdge = 1.13;
+function ringDepth(angle) { return 1 / (1 + .68 * (1 - Math.cos(angle))); }
+function ringProject(x, width, cardWidth) {
+  const angle = Math.max(-ringEdge, Math.min(ringEdge, x / cardWidth * ringHalfCard * 2));
+  const radius = cardWidth / (2 * Math.sin(ringHalfCard) * ringDepth(ringHalfCard));
+  return {
+    x: width / 2 + radius * Math.sin(angle) * ringDepth(angle),
+    depth: ringDepth(angle),
+    opacity: Math.min(1, (ringEdge - Math.abs(angle)) / .24)
+  };
+}
 function drawStrip(time) {
   galleryFrame = 0;
   if(view !== 'portfolio' || mode !== 'strip' || !lens) return;
@@ -179,23 +192,36 @@ function drawStrip(time) {
     lens.setTransform(dpr,0,0,dpr,0,0);lens.clearRect(0,0,width,height);
     // Keep the same curvature across the center cover as its share of the viewport changes.
     const lensWidth = Math.min(width, cw / .70);
+    const ring = landscapeStrip.matches;
+    const project = x => ring ? ringProject(x, width, cw) : {x:projectX(x,width)};
     for(let i=0;i<count;i++) {
       const offset=wrap(i-position+count/2,count)-count/2;
       const center=offset*(cw+gap);
-      const left=projectX(center-cw/2,width),right=projectX(center+cw/2,width);
+      const left=project(center-cw/2).x,right=project(center+cw/2).x;
+      // Hide the seam while the card farthest from the center wraps to the other side.
+      const visibility = ring && count > 1 ? Math.min(1, (count / 2 - Math.abs(offset)) / .26) : 1;
       const el=entries[i];
       el.style.left=left+'px';el.style.width=(right-left)+'px';
       el.tabIndex=focused===el ? 0 : -1;
-      if(right<0 || left>width) continue;
+      el.style.pointerEvents=visibility < .22 || right <= left ? 'none' : '';
+      if(right<0 || left>width || right<=left || !visibility) continue;
       const img=el.querySelector('img');
       const iw=img.naturalWidth, ih=img.naturalHeight;
       if(!iw || !ih) continue;
       const ch=cw*.57, scale=Math.max(cw/iw,ch/ih), sw=cw/scale, sh=ch/scale;
       const sx=(iw-sw)/2, sy=(ih-sh)/2;
-      const slices=reduced ? 1 : 92;
+      const slices=reduced && !ring ? 1 : 92;
       for(let j=0;j<slices;j++){
         const x=center-cw/2 + cw*j/slices;
-        const x1=projectX(x,width),x2=projectX(x+cw/slices,width);
+        const x1=project(x).x,x2=project(x+cw/slices).x;
+        if(x2<=x1) continue;
+        if(ring) {
+          const slice = project(x+cw/(2*slices));
+          const band = Math.min(ch, height*.92) * slice.depth;
+          lens.globalAlpha=visibility*slice.opacity;
+          lens.drawImage(img,sx+sw*j/slices,sy,sw/slices,sh,x1,(height-band)/2,x2-x1+.6,band);
+          continue;
+        }
         const edge=Math.min(1.4, Math.abs((x1+x2-width)/lensWidth));
         const bend=2.8*Math.max(0,edge-.52)**2;
         const band=lensWidth < width - 1
@@ -204,6 +230,7 @@ function drawStrip(time) {
         lens.drawImage(img,sx+sw*j/slices,sy,sw/slices,sh,x1,(height-band)/2,x2-x1+.65,band);
       }
     }
+    lens.globalAlpha=1;
     lastPaint=time;
   }
   if(moving) scheduleStrip();
