@@ -177,21 +177,33 @@ function ringProjection(width, cardWidth) {
   };
 }
 function drawStripFrame(height, coverWidth, project, bandAt) {
-  const margin = Math.max(6, Math.min(9, coverWidth * .02)) + Math.min(22, coverWidth * .06) * frameExpansion;
   const halfWidth = coverWidth / 2;
-  const sideMargin = margin + 6;
-  const xAt = (fringing, offset) => project(offset).x + (offset / halfWidth) * sideMargin + fringing;
-  const yAt = (sign, offset) => height / 2 + sign * (bandAt(project(offset).x, offset) / 2 + margin);
+  const margin = Math.max(10, Math.min(14, coverWidth * .037)) + Math.min(22, coverWidth * .06) * frameExpansion;
+  const samples = Array.from({length:33}, (_, i) => {
+    const offset = -halfWidth + coverWidth * i / 32;
+    const x = project(offset).x;
+    return {x, halfBand:bandAt(x,offset)/2};
+  });
   function outline(fringing, color) {
+    const gap=margin+fringing;
+    const points = samples.map(({x,halfBand},i) => {
+      const previous=samples[Math.max(0,i-1)], next=samples[Math.min(samples.length-1,i+1)];
+      const slope=(next.halfBand-previous.halfBand)/(next.x-previous.x);
+      const normal=Math.hypot(1,slope);
+      const side=i===0 ? -1 : i===samples.length-1 ? 1 : 0;
+      // Offset perpendicular to the curve, and meet the vertical sides at the corners.
+      return side
+        ? [x+side*gap,halfBand+gap*(normal+side*slope)]
+        : [x-gap*slope/normal,halfBand+gap/normal];
+    });
     lens.beginPath();
-    lens.moveTo(xAt(fringing, -halfWidth), yAt(-1, -halfWidth));
-    for (let i=1; i<=24; i++) {
-      const offset = -halfWidth + coverWidth * i / 24;
-      lens.lineTo(xAt(fringing,offset), yAt(-1,offset));
-    }
-    for (let i=24; i>=0; i--) {
-      const offset = -halfWidth + coverWidth * i / 24;
-      lens.lineTo(xAt(fringing,offset), yAt(1,offset));
+    points.forEach(([x,y],i) => {
+      if(i===0) lens.moveTo(x,height/2-y);
+      else lens.lineTo(x,height/2-y);
+    });
+    for(let i=points.length-1;i>=0;i--) {
+      const [x,y]=points[i];
+      lens.lineTo(x,height/2+y);
     }
     lens.closePath();
     lens.strokeStyle=color;
