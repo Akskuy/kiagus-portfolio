@@ -228,7 +228,7 @@ function portraitTransition(path, from, to, controller = new AbortController(), 
   }, { once:true, signal });
   video.addEventListener('ended', () => finish(true), { once:true, signal });
   video.addEventListener('error', () => finish(), { once:true, signal });
-  const source = ['about','contacts'].includes(to) ? '/assets/portrait-in.mp4' : '/assets/portrait-out.mp4';
+  const source = ['about','contacts'].includes(to) ? '/assets/portrait-in-v2.mp4' : '/assets/portrait-out.mp4';
   if (video.getAttribute('src') === source) video.currentTime = 0;
   else video.src = source;
   video.dataset.from = from;
