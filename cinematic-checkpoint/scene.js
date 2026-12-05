@@ -936,13 +936,14 @@ if (!reduced && 'IntersectionObserver' in window) {
 
   function sample(element) {
     const rect=element.getBoundingClientRect();
-    if (!rect.width || !rect.height) return [];
+    if (!rect.width || !rect.height) return {points:[],lines:[]};
     const image=document.createElement('canvas');
     image.width=Math.ceil(rect.width);
     image.height=Math.ceil(rect.height);
     const ctx=image.getContext('2d',{willReadFrequently:true});
     const range=document.createRange();
     const walker=document.createTreeWalker(element,NodeFilter.SHOW_TEXT);
+    const lines=[];
     for (let text=walker.nextNode();text;text=walker.nextNode()) {
       const style=getComputedStyle(text.parentElement);
       ctx.font=style.fontWeight+' '+style.fontSize+' '+style.fontFamily;
@@ -952,10 +953,20 @@ if (!reduced && 'IntersectionObserver' in window) {
         range.setStart(text,word.index);
         range.setEnd(text,word.index+word[0].length);
         const box=range.getBoundingClientRect();
+        if (!box.width) continue;
+        const top=box.top-rect.top;
+        let line=lines.find(row=>Math.abs(row.top-top)<box.height*.45);
+        if(!line) {
+          line={top,left:Infinity,right:-Infinity};
+          lines.push(line);
+        }
+        line.left=Math.min(line.left,box.left-rect.left);
+        line.right=Math.max(line.right,box.right-rect.left);
         const ascent=ctx.measureText(word[0]).fontBoundingBoxAscent || parseFloat(style.fontSize)*.8;
         ctx.fillText(word[0],box.left-rect.left,box.top-rect.top+ascent);
       }
     }
+    lines.sort((a,b)=>a.top-b.top);
     const pixels=ctx.getImageData(0,0,image.width,image.height).data;
     const step=Math.max(2,Math.sqrt(image.width*image.height/7200));
     const points=[];
@@ -964,18 +975,30 @@ if (!reduced && 'IntersectionObserver' in window) {
       if (pixels[i+3]<115) continue;
       const angle=Math.random()*Math.PI*2;
       const travel=22+Math.random()*54;
+      const line=lines.findLastIndex(row=>y>=row.top-1);
       points.push({
-        x,y,size:step*.78,color:'rgb('+pixels[i]+','+pixels[i+1]+','+pixels[i+2]+')',
+        x,y,line:Math.max(0,line),size:step*.78,color:'rgb('+pixels[i]+','+pixels[i+1]+','+pixels[i+2]+')',
         dx:Math.cos(angle)*travel,dy:Math.sin(angle)*travel,
-        start:Math.random(),lane:Math.floor(Math.random()*3),delay:Math.random()*.21,
+        start:Math.random(),
       });
     }
-    return points;
+    return {points,lines};
+  }
+
+  function revealText(element, lines, progress, rect) {
+    const row=Math.min(lines.length-1,Math.floor(progress));
+    const line=lines[row];
+    const top=row===0 ? -2 : line.top;
+    const bottom=lines[row+1]?.top ?? rect.height+2;
+    const edge=line.left+(line.right-line.left+2)*(progress-row);
+    const right=rect.width+2;
+    element.style.clipPath=`polygon(-2px -2px,${right}px -2px,${right}px ${top}px,${edge}px ${top}px,${edge}px ${bottom}px,-2px ${bottom}px)`;
   }
 
   function finish(entry) {
     entry.element.classList.remove('dots-wait','dots-active');
     entry.element.style.removeProperty('--text-opacity');
+    entry.element.style.removeProperty('clip-path');
     running.delete(entry);
   }
 
@@ -1001,24 +1024,36 @@ if (!reduced && 'IntersectionObserver' in window) {
       }
       const rect=element.getBoundingClientRect();
       const fade=Math.min(1,(1-t)*5);
-      element.style.setProperty('--text-opacity',1-fade);
-      brush.globalAlpha=fade;
+      const readProgress=Math.min(motion.lines.length, Math.max(0,(t-.34)/.63)*motion.lines.length);
+      if(motion.hit) {
+        element.style.setProperty('--text-opacity',1-fade);
+      } else {
+        element.style.setProperty('--text-opacity',t>.34 ? 1 : 0);
+        revealText(element,motion.lines,readProgress,rect);
+      }
       for (const dot of motion.points) {
         const targetX=rect.left+dot.x,targetY=rect.top+dot.y;
         let x,y;
         if (motion.hit) {
+          brush.globalAlpha=fade;
           const distance=Math.hypot(dot.x-motion.hit.x,dot.y-motion.hit.y);
           const scatter=Math.sin(Math.PI*t**.67)*Math.max(0,1-distance/150);
           x=targetX+dot.dx*scatter;
           y=targetY+dot.dy*scatter;
         } else {
-          const arrival=Math.max(0,Math.min(1,(t-dot.delay)/.72));
-          const distance=(1-arrival)**2.4;
-          const offscreen=24+dot.start*100;
-          const fromX=dot.lane===0 ? -offscreen : dot.lane===1 ? width+offscreen : width*dot.start;
-          const fromY=dot.lane===2 ? height+offscreen : height*dot.start;
-          x=targetX+(fromX-targetX)*distance;
-          y=targetY+(fromY-targetY)*distance+Math.sin(arrival*Math.PI)*distance*dot.dy;
+          const line=motion.lines[dot.line];
+          const across=Math.max(0,Math.min(1,(dot.x-line.left)/Math.max(1,line.right-line.left)));
+          const settle=.34+.63*(dot.line+across)/motion.lines.length;
+          const travel=.28+dot.start*.07;
+          const arrival=Math.max(0,Math.min(1,(t-settle+travel)/travel));
+          if(arrival===0 || t>settle+.07) continue;
+          const slide=1-(1-arrival)**2;
+          const fall=arrival**1.55;
+          const fromX=-20+dot.start*58;
+          const fromY=-38-dot.start*66;
+          x=fromX+(targetX-fromX)*slide+Math.sin(Math.PI*arrival)*dot.dx*.34;
+          y=fromY+(targetY-fromY)*fall;
+          brush.globalAlpha=Math.min(1,arrival*7)*Math.min(1,Math.max(0,(settle+.07-t)/.07));
         }
         brush.fillStyle=dot.color;
         brush.fillRect(x,y,dot.size,dot.size);
@@ -1028,19 +1063,19 @@ if (!reduced && 'IntersectionObserver' in window) {
   }
 
   function launch(entry, delay=0, hit=null) {
-    const points=sample(entry.element);
-    if (!points.length) {
+    const {points,lines}=sample(entry.element);
+    if (!points.length || !lines.length) {
       finish(entry);
       return;
     }
     entry.element.classList.add('dots-active');
-    running.set(entry,{points,hit,start:performance.now()+delay,duration:hit?860:1250});
+    running.set(entry,{points,lines,hit,start:performance.now()+delay,duration:hit?860:Math.min(2500,1270+lines.length*150)});
     if(!frame) frame=requestAnimationFrame(draw);
   }
 
   function revealVisible() {
     if (!intro.hidden || document.body.classList.contains('film-route') || document.body.classList.contains('framing-contact')) return;
-    let stagger=0;
+    const ready=[];
     for (const entry of entries.values()) {
       if (!entry.panel.classList.contains('active')) {
         if (entry.shown) {
@@ -1052,8 +1087,10 @@ if (!reduced && 'IntersectionObserver' in window) {
       }
       if (!entry.visible || entry.shown) continue;
       entry.shown=true;
-      launch(entry,Math.min(stagger++,5)*95);
+      ready.push({entry,bounds:entry.element.getBoundingClientRect()});
     }
+    ready.sort((a,b)=>a.bounds.top-b.bounds.top || a.bounds.left-b.bounds.left);
+    ready.forEach(({entry},i)=>launch(entry,i*120));
   }
 
   const observer=new IntersectionObserver(changes=>{
