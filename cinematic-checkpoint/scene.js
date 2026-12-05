@@ -180,6 +180,7 @@ function updateWash() {
 }
 $('#about').addEventListener('scroll',updateWash,{passive:true});
 const transitionVideo = $('#portrait-motion');
+const mobilePortrait = matchMedia('(max-width: 680px) and (orientation: portrait)');
 let transition;
 let pendingHistory;
 function finishNavigation(controller) {
@@ -242,17 +243,22 @@ function portraitTransition(path, from, to, controller = new AbortController(), 
   }, { once:true, signal });
   video.addEventListener('ended', () => finish(true), { once:true, signal });
   video.addEventListener('error', () => finish(), { once:true, signal });
-  const source = ['about','contacts'].includes(to) ? '/assets/portrait-in-v2.mp4' : '/assets/portrait-out.mp4';
-  if (video.getAttribute('src') === source) video.currentTime = 0;
-  else video.src = source;
+  const zoomIn = ['about','contacts'].includes(to);
+  const source = zoomIn
+    ? (mobilePortrait.matches ? '/assets/portrait-in-mobile.mp4' : '/assets/portrait-in-v2.mp4')
+    : '/assets/portrait-out.mp4';
+  const startAt = !zoomIn && mobilePortrait.matches ? .85 : 0;
+  if (video.getAttribute('src') !== source) video.src = source;
+  video.currentTime = startAt;
   video.dataset.from = from;
   video.play().catch(() => finish());
 }
 function eyeImageRect(width, height) {
   // The crop is centered on the eyes in the same source used by About.
-  const imageWidth = Math.max(width * 2.55, height * 6.1);
+  const narrow = mobilePortrait.matches;
+  const imageWidth = Math.max(width * 2.55, height * 6.1) * (narrow ? 1.28 : 1);
   const imageHeight = imageWidth * 720 / 1280;
-  return [width / 2 - imageWidth * .504, height / 2 - imageHeight * .44, imageWidth, imageHeight];
+  return [width / 2 - imageWidth * (narrow ? .501 : .504), height / 2 - imageHeight * (narrow ? .302 : .44), imageWidth, imageHeight];
 }
 function placePortrait(image, [x, y, width, height]) {
   image.style.cssText = 'left:'+x+'px;top:'+y+'px;width:'+width+'px;height:'+height+'px';
@@ -412,9 +418,9 @@ showRoute();
 // Render the introduction from cached layers so a phone blends a handful of
 // bitmaps per frame instead of repainting individual grains during the reveal.
 const photo = $('#seated');
-const face = new Image(); face.src='/assets/portrait-close-v2.webp';
+const face = new Image();
 const bodyMask = new Image(); bodyMask.src='/assets/mask-seated.png';
-const faceMask = new Image(); faceMask.src='/assets/mask-close.png';
+const faceMask = new Image();
 const eyes = new Image(); eyes.src='/assets/eyes.webp';
 const intro = $('#intro');
 const brushCanvas = document.createElement('canvas');
@@ -480,7 +486,19 @@ function sizeEyePrint() {
   const {width,height}=eyeWindow.getBoundingClientRect();
   placePortrait(eyePrint,eyeImageRect(width,height));
 }
-sizeEyePrint();
+function updatePortraitFraming() {
+  const narrow = mobilePortrait.matches;
+  const still = narrow ? '/assets/portrait-close-mobile.webp' : '/assets/portrait-close-v2.webp';
+  const print = narrow ? '/assets/portrait-print-mobile.webp' : '/assets/portrait-print.webp';
+  face.src = still;
+  faceMask.src = narrow ? '/assets/mask-close-mobile.png' : '/assets/mask-close.png';
+  $('#contact-frame .frame-color').src = still;
+  $('#contact-frame .frame-print').src = print;
+  eyePrint.src = print;
+  sizeEyePrint();
+}
+updatePortraitFraming();
+mobilePortrait.addEventListener('change', updatePortraitFraming);
 new ResizeObserver(sizeEyePrint).observe(eyeWindow);
 function interactionTarget(x,y){
   if(view==='home')return {key:'body',img:photo,mask:bodyMask,left:0,top:0,w:innerWidth,h:innerHeight};

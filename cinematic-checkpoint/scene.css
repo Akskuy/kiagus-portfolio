@@ -268,3 +268,11 @@ body[data-view=contacts] #contacts.active .contact-wrap > :is(h2,.channels,form)
     text-shadow: 0 1px 8px #fff8eb4d;
   }
 }
+
+@media (max-width: 680px) and (orientation: portrait) {
+  .stage .closeup { background-image: url('/assets/portrait-close-mobile.webp'); }
+  .stage .ink-face {
+    background-image: url('/assets/portrait-print-mobile.webp');
+    mask-image: url('/assets/mask-close-mobile.png');
+  }
+}
