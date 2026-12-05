@@ -353,7 +353,7 @@ body[data-view=contacts] #contacts.active .contact-wrap > :is(h2,.channels,form)
 .tool-set { display:flex;flex:none;gap:10px;padding:0 10px 0 0;margin:0;list-style:none; }
 .tool-set li,.employer-logos a,.award-card { border:1px solid #291a1533;background:#f9eed9b5; }
 .tool-set li { display:grid;place-items:center;width:clamp(75px,12vw,110px);height:clamp(65px,10vw,85px);border-radius:6px; }
-.tool-set img { width:clamp(33px,6vw,44px);height:clamp(33px,6vw,44px);object-fit:contain; }
+.tool-set img { width:clamp(33px,6vw,44px);height:clamp(33px,6vw,44px);object-fit:contain;filter:grayscale(1); }
 .tool-set span { max-width:10ch;text-align:center;font-size:.73rem;line-height:1.15;font-weight:750; }
 .employer-logos,.award-grid { display:grid;gap:12px; }
 .employer-logos { grid-template-columns:repeat(2,minmax(0,1fr));margin-bottom:14px; }
