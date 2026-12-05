@@ -153,22 +153,30 @@ function updateCaption(slug) {
   }
   for(const b of $$('.caption button')) b.disabled = cards().length < 2;
 }
-function cardWidth() { return Math.min(innerWidth * .70, innerHeight * .83, 760); }
+function cardWidth() {
+  const base = Math.min(innerWidth * .70, innerHeight * .83, 760);
+  // Five cards cover even an ultrawide or zoomed-out viewport.
+  return landscapeStrip.matches && category === 'all' ? Math.max(base, rail.clientWidth / 3.1) : base;
+}
 function projectX(value, width) {
   const t = value / (width / 2);
   return width / 2 + value * (1 + .085 * t * t);
 }
 const landscapeStrip = matchMedia('(min-aspect-ratio: 1/1)');
 const ringHalfCard = .34;
-const ringEdge = 1.13;
+const ringCurveEnd = .68;
 function ringDepth(angle) { return 1 / (1 + .68 * (1 - Math.cos(angle))); }
 function ringProject(x, width, cardWidth) {
-  const angle = Math.max(-ringEdge, Math.min(ringEdge, x / cardWidth * ringHalfCard * 2));
+  const angle = Math.abs(x) / cardWidth * ringHalfCard * 2;
+  const curvedAngle = Math.min(ringCurveEnd, angle);
+  const depth = ringDepth(curvedAngle);
   const radius = cardWidth / (2 * Math.sin(ringHalfCard) * ringDepth(ringHalfCard));
+  // Extend the curve along its tangent so the far cards can reach the viewport edges.
+  const tangent = (1.68 * Math.cos(curvedAngle) - .68) * depth * depth;
+  const projected = Math.sin(curvedAngle) * depth + (angle - curvedAngle) * tangent;
   return {
-    x: width / 2 + radius * Math.sin(angle) * ringDepth(angle),
-    bend: .54 * (1 - Math.exp(-3.6 * (1 - Math.cos(angle)))),
-    opacity: Math.min(1, (ringEdge - Math.abs(angle)) / .24)
+    x: width / 2 + Math.sign(x) * radius * projected,
+    bend: .54 * (1 - Math.exp(-3.6 * (1 - Math.cos(Math.min(angle, 1.13)))))
   };
 }
 function drawStripFrame(height, coverWidth, project, bandAt) {
@@ -254,7 +262,7 @@ function drawStrip(time) {
       if(x2<=x1) continue;
       const sliceOffset=x+cw/(2*slices);
       const band=bandAt((x1+x2)/2,sliceOffset);
-      if(ring) lens.globalAlpha=visibility*project(sliceOffset).opacity;
+      if(ring) lens.globalAlpha=visibility;
       lens.drawImage(img,sx+sw*j/slices,sy,sw/slices,sh,x1,(height-band)/2,x2-x1+.65,band);
     }
   }
