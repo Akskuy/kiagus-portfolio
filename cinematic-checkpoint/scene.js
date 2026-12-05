@@ -180,7 +180,7 @@ function updateWash() {
 }
 $('#about').addEventListener('scroll',updateWash,{passive:true});
 const transitionVideo = $('#portrait-motion');
-const zoomOutSource = () => mobilePortrait.matches ? '/assets/portrait-out-mobile.mp4' : '/assets/portrait-out.mp4';
+const zoomOutSource = () => mobilePortrait.matches ? '/assets/portrait-out-mobile-v2.mp4' : '/assets/portrait-out.mp4';
 const mobilePortrait = matchMedia('(max-width: 680px) and (orientation: portrait)');
 let transition;
 let pendingHistory;

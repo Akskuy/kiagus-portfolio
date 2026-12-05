@@ -278,3 +278,12 @@ body[data-view=contacts] #contacts.active .contact-wrap > :is(h2,.channels,form)
 }
 
 .stage #portrait-motion.matched-start.playing { transition:none; }
+
+.film-route[data-view=about] .stage:has(#portrait-motion.matched-start.playing) .paper {
+  z-index: 1;
+  animation: portrait-paper-release .55s ease-out both;
+}
+@keyframes portrait-paper-release {
+  from { opacity:1 }
+  to { opacity:0 }
+}
