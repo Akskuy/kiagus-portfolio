@@ -167,9 +167,30 @@ function ringProject(x, width, cardWidth) {
   const radius = cardWidth / (2 * Math.sin(ringHalfCard) * ringDepth(ringHalfCard));
   return {
     x: width / 2 + radius * Math.sin(angle) * ringDepth(angle),
-    depth: ringDepth(angle),
+    bend: .54 * (1 - Math.exp(-3.6 * (1 - Math.cos(angle)))),
     opacity: Math.min(1, (ringEdge - Math.abs(angle)) / .24)
   };
+}
+function drawStripFrame(width, height, coverWidth, coverHeight) {
+  const padding = Math.min(12, coverWidth * .035);
+  const left = (width-coverWidth)/2-padding, right = width-left;
+  const top = (height-coverHeight)/2-padding, bottom = height-top;
+  lens.strokeStyle = 'rgba(247, 230, 201, .42)';
+  lens.lineWidth = 1;
+  lens.strokeRect(left, top, right-left, bottom-top);
+  lens.beginPath();
+  for (const x of [left, right]) {
+    for (const y of [top, bottom]) {
+      lens.moveTo(x-4,y); lens.lineTo(x+4,y);
+      lens.moveTo(x,y-4); lens.lineTo(x,y+4);
+    }
+  }
+  lens.strokeStyle = 'rgba(247, 230, 201, .75)';
+  lens.stroke();
+  lens.strokeStyle = 'rgba(233, 124, 77, .27)';
+  lens.strokeRect(left-1.5, top, right-left, bottom-top);
+  lens.strokeStyle = 'rgba(102, 184, 181, .24)';
+  lens.strokeRect(left+1.5, top, right-left, bottom-top);
 }
 function drawStrip(time) {
   galleryFrame = 0;
@@ -217,7 +238,7 @@ function drawStrip(time) {
         if(x2<=x1) continue;
         if(ring) {
           const slice = project(x+cw/(2*slices));
-          const band = Math.min(ch, height*.92) * slice.depth;
+          const band = Math.min(ch, height*.65) * (1 + slice.bend);
           lens.globalAlpha=visibility*slice.opacity;
           lens.drawImage(img,sx+sw*j/slices,sy,sw/slices,sh,x1,(height-band)/2,x2-x1+.6,band);
           continue;
@@ -231,6 +252,10 @@ function drawStrip(time) {
       }
     }
     lens.globalAlpha=1;
+    const frameHeight = ring
+      ? Math.min(cw*.57,height*.65) * (1 + project(cw/2).bend)
+      : Math.min(cw*.6,height*.83);
+    drawStripFrame(width,height,cw,frameHeight);
     lastPaint=time;
   }
   if(moving) scheduleStrip();

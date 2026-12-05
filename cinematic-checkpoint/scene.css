@@ -372,3 +372,23 @@ body[data-view=contacts] #contacts.active .contact-wrap > :is(h2,.channels,form)
   .tool-set { flex-wrap:wrap;padding:0; }
   .tool-set[aria-hidden] { display:none; }
 }
+
+/* Analog scanlines and a soft tracking band over the filmstrip. */
+.rail.optical::after {
+  content:'';
+  position:absolute;
+  inset:0;
+  pointer-events:none;
+  background:
+    repeating-linear-gradient(to bottom,#170e1540 0 1px,transparent 1px 4px),
+    linear-gradient(180deg,transparent 35%,#eed9bd40 49%,#190e2038 51%,transparent 65%) 0 0 / 100% 220% no-repeat;
+  opacity:.31;
+  animation:filmstrip-tracking 7s linear infinite;
+}
+@keyframes filmstrip-tracking {
+  from {background-position:0 0,0 100%}
+  to {background-position:0 0,0 0}
+}
+@media(prefers-reduced-motion:reduce) {
+  .rail.optical::after { animation:none; }
+}
