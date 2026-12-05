@@ -798,147 +798,171 @@ async function startIntro(){
   requestAnimationFrame(animate);
 }
 
-const aboutScroll=$('#about');
-const readingLines=$$('.reading article h3,.reading article dt,.reading article dd,.reading article>p,.reading article>div:not(.jobs)>p,.jobs details,.reading .dark-button,.about-metrics li');
-if(!reduced && 'IntersectionObserver' in window){
-  const readingObserver=new IntersectionObserver(entries=>{
-    const entering=entries.filter(entry=>entry.isIntersecting && !entry.target.classList.contains('read-in'));
-    entering.forEach((entry,index)=>{
-      entry.target.style.setProperty('--ink-delay',Math.min(index,3)*78+'ms');
-      entry.target.classList.add('read-in');
-    });
-  },{root:aboutScroll,rootMargin:'0px 0px -9% 0px',threshold:.18});
-  for(const line of readingLines){
-    line.classList.add('reveal-line');
-    readingObserver.observe(line);
-    line.addEventListener('focusin',()=>line.classList.add('read-in'));
-  }
-}
 startIntro();
 
-// Sample the actual rendered lettering so the dots keep the same alignment on
-// every screen, including when the name wraps.
-if (!reduced) {
-  const pointerFine = matchMedia('(hover: hover) and (pointer: fine)');
-  const titles = $$('.particle-title').map(element => {
-    const text = element.firstChild;
-    const canvas = document.createElement('canvas');
-    canvas.setAttribute('aria-hidden','true');
-    canvas.className = 'title-dots';
-    element.append(canvas);
+if (!reduced && 'IntersectionObserver' in window) {
+  const canvas=document.createElement('canvas');
+  canvas.className='title-dots';
+  canvas.setAttribute('aria-hidden','true');
+  document.body.append(canvas);
+  const brush=canvas.getContext('2d');
+  document.body.classList.add('particle-enabled');
+
+  const selector=[
+    '#home .particle-title','#about .bio-hero h2','#about .bio-hero p',
+    '#about .reading h3','#about .reading p','#about .reading dt','#about .reading dd',
+    '#about .reading summary','#about .about-metrics strong','#about .about-metrics span',
+    '#about .proof-link','#about .reading .dark-button',
+  ].join(',');
+  const entries=new Map($$(selector).map(element=>{
+    const entry={element, panel:element.closest('.panel'), visible:false, shown:false};
     element.classList.add('dots-wait');
-    return {element,text,canvas, visible:false, revealed:false, frame:0, points:[]};
-  });
-  const padding = 48;
-  function sampleTitle(title) {
-    const {element,text,canvas} = title;
-    const rect = element.getBoundingClientRect();
-    if (!rect.width || !rect.height) return false;
-    const sample = document.createElement('canvas');
-    sample.width=Math.ceil(rect.width);
-    sample.height=Math.ceil(rect.height);
-    const ctx=sample.getContext('2d');
-    const style=getComputedStyle(element);
-    ctx.font=style.fontWeight+' '+style.fontSize+' '+style.fontFamily;
-    ctx.letterSpacing=style.letterSpacing;
-    ctx.fillStyle=style.getPropertyValue('--particle-ink').trim() || '#fff';
+    return [element,entry];
+  }));
+  const running=new Map();
+  const finePointer=matchMedia('(hover: hover) and (pointer: fine)');
+  let frame=0;
+
+  function sample(element) {
+    const rect=element.getBoundingClientRect();
+    if (!rect.width || !rect.height) return [];
+    const image=document.createElement('canvas');
+    image.width=Math.ceil(rect.width);
+    image.height=Math.ceil(rect.height);
+    const ctx=image.getContext('2d',{willReadFrequently:true});
     const range=document.createRange();
-    for (const word of text.textContent.matchAll(/\S+/g)) {
-      range.setStart(text,word.index);
-      range.setEnd(text,word.index+word[0].length);
-      const box=range.getBoundingClientRect();
-      const metrics=ctx.measureText(word[0]);
-      ctx.fillText(word[0],box.left-rect.left,box.top-rect.top+metrics.fontBoundingBoxAscent);
+    const walker=document.createTreeWalker(element,NodeFilter.SHOW_TEXT);
+    for (let text=walker.nextNode();text;text=walker.nextNode()) {
+      const style=getComputedStyle(text.parentElement);
+      ctx.font=style.fontWeight+' '+style.fontSize+' '+style.fontFamily;
+      ctx.letterSpacing=style.letterSpacing==='normal' ? '0px' : style.letterSpacing;
+      ctx.fillStyle=style.color;
+      for (const word of text.textContent.matchAll(/\S+/g)) {
+        range.setStart(text,word.index);
+        range.setEnd(text,word.index+word[0].length);
+        const box=range.getBoundingClientRect();
+        const ascent=ctx.measureText(word[0]).fontBoundingBoxAscent || parseFloat(style.fontSize)*.8;
+        ctx.fillText(word[0],box.left-rect.left,box.top-rect.top+ascent);
+      }
     }
-    const pixels=ctx.getImageData(0,0,sample.width,sample.height).data;
-    const step=Math.max(2,Math.sqrt(sample.width*sample.height/11500));
-    title.points=[];
-    for(let y=0;y<sample.height;y+=step) for(let x=0;x<sample.width;x+=step) {
-      if(pixels[(Math.floor(y)*sample.width+Math.floor(x))*4+3]<115)continue;
+    const pixels=ctx.getImageData(0,0,image.width,image.height).data;
+    const step=Math.max(2,Math.sqrt(image.width*image.height/7200));
+    const points=[];
+    for (let y=0;y<image.height;y+=step) for(let x=0;x<image.width;x+=step) {
+      const i=(Math.floor(y)*image.width+Math.floor(x))*4;
+      if (pixels[i+3]<115) continue;
       const angle=Math.random()*Math.PI*2;
-      const travel=22+Math.random()*67;
-      title.points.push({x:x+padding,y:y+padding,dx:Math.cos(angle)*travel,dy:Math.sin(angle)*travel,delay:Math.random()*.26});
+      const travel=22+Math.random()*54;
+      points.push({
+        x,y,size:step*.78,color:'rgb('+pixels[i]+','+pixels[i+1]+','+pixels[i+2]+')',
+        dx:Math.cos(angle)*travel,dy:Math.sin(angle)*travel,
+        start:Math.random(),lane:Math.floor(Math.random()*3),delay:Math.random()*.21,
+      });
     }
-    canvas.width=sample.width+2*padding;
-    canvas.height=sample.height+2*padding;
-    canvas.style.width=canvas.width+'px';
-    canvas.style.height=canvas.height+'px';
-    title.brush=canvas.getContext('2d');
-    title.brush.fillStyle=ctx.fillStyle;
-    title.dot=step*.73;
-    return title.points.length>0;
+    return points;
   }
-  function animateTitle(title, introAnimation) {
-    title.element.classList.remove('dots-wait');
-    if (!title.points.length && !sampleTitle(title)) return;
-    cancelAnimationFrame(title.frame);
-    title.element.classList.add('dots-active');
-    const start=performance.now();
-    const duration=introAnimation?1250:860;
-    const {canvas,brush}=title;
-    function draw(now) {
-      const t=Math.min(1,(now-start)/duration);
-      brush.clearRect(0,0,canvas.width,canvas.height);
-      const fade = Math.min(1,(1-t)*5);
+
+  function finish(entry) {
+    entry.element.classList.remove('dots-wait','dots-active');
+    entry.element.style.removeProperty('--text-opacity');
+    running.delete(entry);
+  }
+
+  function draw(now) {
+    frame=0;
+    const width=innerWidth,height=innerHeight;
+    if(canvas.width!==width || canvas.height!==height){
+      canvas.width=width;
+      canvas.height=height;
+    }
+    brush.clearRect(0,0,width,height);
+    for (const [entry,motion] of running) {
+      const {element,panel}=entry;
+      if (!panel.classList.contains('active') || !entry.visible || transition) {
+        finish(entry);
+        continue;
+      }
+      if (now<motion.start) continue;
+      const t=Math.min(1,(now-motion.start)/motion.duration);
+      if (t===1) {
+        finish(entry);
+        continue;
+      }
+      const rect=element.getBoundingClientRect();
+      const fade=Math.min(1,(1-t)*5);
+      element.style.setProperty('--text-opacity',1-fade);
       brush.globalAlpha=fade;
-      title.element.style.color='color-mix(in srgb,var(--particle-ink) '+((1-fade)*100)+'%,transparent)';
-      for (const dot of title.points) {
-        let spread;
-        if (introAnimation) {
-          const arrival=Math.max(0,Math.min(1,(t-dot.delay)/.74));
-          spread=(1-arrival)**2;
+      for (const dot of motion.points) {
+        const targetX=rect.left+dot.x,targetY=rect.top+dot.y;
+        let x,y;
+        if (motion.hit) {
+          const distance=Math.hypot(dot.x-motion.hit.x,dot.y-motion.hit.y);
+          const scatter=Math.sin(Math.PI*t**.67)*Math.max(0,1-distance/150);
+          x=targetX+dot.dx*scatter;
+          y=targetY+dot.dy*scatter;
         } else {
-          const distance=Math.hypot(dot.x-title.hit.x,dot.y-title.hit.y);
-          spread=Math.sin(Math.PI*t**.67)*Math.max(0,1-distance/150);
+          const arrival=Math.max(0,Math.min(1,(t-dot.delay)/.72));
+          const distance=(1-arrival)**2.4;
+          const offscreen=24+dot.start*100;
+          const fromX=dot.lane===0 ? -offscreen : dot.lane===1 ? width+offscreen : width*dot.start;
+          const fromY=dot.lane===2 ? height+offscreen : height*dot.start;
+          x=targetX+(fromX-targetX)*distance;
+          y=targetY+(fromY-targetY)*distance+Math.sin(arrival*Math.PI)*distance*dot.dy;
         }
-        brush.fillRect(dot.x+dot.dx*spread,dot.y+dot.dy*spread,title.dot,title.dot);
-      }
-      if(t<1) title.frame=requestAnimationFrame(draw);
-      else {
-        title.frame=0;
-        brush.clearRect(0,0,canvas.width,canvas.height);
-        title.element.classList.remove('dots-active');
-        title.element.style.removeProperty('color');
+        brush.fillStyle=dot.color;
+        brush.fillRect(x,y,dot.size,dot.size);
       }
     }
-    title.frame=requestAnimationFrame(draw);
+    if (running.size) frame=requestAnimationFrame(draw);
   }
-  function revealTitles() {
-    if (!intro.hidden || document.body.classList.contains('film-route')) return;
-    titles.forEach((title,index)=>{
-      const panel=title.element.closest('.panel');
-      if (!panel.classList.contains('active')) {
-        title.revealed=false;
-        title.element.classList.add('dots-wait');
-        return;
-      }
-      if (!title.visible || title.revealed) return;
-      title.revealed=true;
-      title.points=[];
-      setTimeout(()=>{
-        if (panel.classList.contains('active') && title.visible) animateTitle(title,true);
-        else {title.revealed=false;title.element.classList.remove('dots-wait');}
-      },index===1 ? 150 : 0);
-    });
-  }
-  const titleObserver=new IntersectionObserver(entries=>{
-    for (const entry of entries) {
-      const title=titles.find(item=>item.element===entry.target);
-      title.visible=entry.isIntersecting;
+
+  function launch(entry, delay=0, hit=null) {
+    const points=sample(entry.element);
+    if (!points.length) {
+      finish(entry);
+      return;
     }
-    revealTitles();
-  },{threshold:.12});
-  const stateObserver=new MutationObserver(revealTitles);
+    entry.element.classList.add('dots-active');
+    running.set(entry,{points,hit,start:performance.now()+delay,duration:hit?860:1250});
+    if(!frame) frame=requestAnimationFrame(draw);
+  }
+
+  function revealVisible() {
+    if (!intro.hidden || document.body.classList.contains('film-route') || document.body.classList.contains('framing-contact')) return;
+    let stagger=0;
+    for (const entry of entries.values()) {
+      if (!entry.panel.classList.contains('active')) {
+        if (entry.shown) {
+          finish(entry);
+          entry.shown=false;
+          entry.element.classList.add('dots-wait');
+        }
+        continue;
+      }
+      if (!entry.visible || entry.shown) continue;
+      entry.shown=true;
+      launch(entry,Math.min(stagger++,5)*95);
+    }
+  }
+
+  const observer=new IntersectionObserver(changes=>{
+    for(const change of changes) entries.get(change.target).visible=change.isIntersecting;
+    revealVisible();
+  },{threshold:.08});
+  const stateObserver=new MutationObserver(revealVisible);
   stateObserver.observe(document.body,{attributes:true,attributeFilter:['class','data-view']});
   stateObserver.observe(intro,{attributes:true,attributeFilter:['hidden']});
-  for (const title of titles) {
-    titleObserver.observe(title.element);
-    title.element.addEventListener('pointerenter',event=>{
-      if(!pointerFine.matches || event.pointerType!=='mouse' || title.frame || !title.revealed) return;
-      const bounds=title.element.getBoundingClientRect();
-      title.hit={x:event.clientX-bounds.left+padding,y:event.clientY-bounds.top+padding};
-      animateTitle(title,false);
+  for(const [element,entry] of entries) {
+    observer.observe(element);
+    element.addEventListener('focusin',()=>{
+      entry.shown=true;
+      finish(entry);
+    });
+    if(!element.classList.contains('particle-title')) continue;
+    element.addEventListener('pointerenter',event=>{
+      if(!finePointer.matches || event.pointerType!=='mouse' || !entry.shown || running.has(entry)) return;
+      const bounds=element.getBoundingClientRect();
+      launch(entry,0,{x:event.clientX-bounds.left,y:event.clientY-bounds.top});
     });
   }
-  addEventListener('resize',()=>titles.forEach(title=>{if(!title.frame)title.points=[];}));
 }

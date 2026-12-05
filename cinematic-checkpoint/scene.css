@@ -307,8 +307,11 @@ body[data-view=contacts] #contacts.active .contact-wrap > :is(h2,.channels,form)
 /* The accessible heading stays in place while its dots animate above it. */
 .particle-title { position:relative; --particle-ink:var(--yellow); }
 .bio-hero .particle-title { --particle-ink:var(--red); }
-.title-dots { position:absolute;top:-48px;left:-48px;pointer-events:none;max-width:none; }
-.particle-title:is(.dots-active,.dots-wait) { color:transparent;text-shadow:none; }
+.title-dots { position:fixed;inset:0;width:100%;height:100%;z-index:7;pointer-events:none; }
+.dots-wait,.dots-active { opacity:var(--text-opacity,0); }
+.particle-enabled #about.active .bio-hero>div,
+.particle-enabled #about.active .bio-hero p,
+.particle-enabled .reading h3 { animation:none; }
 @media (prefers-reduced-motion:no-preference) {
   .headline-live h1 b.particle-title { animation:none; }
 }
