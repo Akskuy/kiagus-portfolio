@@ -163,20 +163,17 @@ function projectX(value, width) {
   return width / 2 + value * (1 + .085 * t * t);
 }
 const landscapeStrip = matchMedia('(min-aspect-ratio: 1/1)');
-const ringHalfCard = .34;
-const ringCurveEnd = .68;
-function ringDepth(angle) { return 1 / (1 + .68 * (1 - Math.cos(angle))); }
-function ringProject(x, width, cardWidth) {
-  const angle = Math.abs(x) / cardWidth * ringHalfCard * 2;
-  const curvedAngle = Math.min(ringCurveEnd, angle);
-  const depth = ringDepth(curvedAngle);
-  const radius = cardWidth / (2 * Math.sin(ringHalfCard) * ringDepth(ringHalfCard));
-  // Extend the curve along its tangent so the far cards can reach the viewport edges.
-  const tangent = (1.68 * Math.cos(curvedAngle) - .68) * depth * depth;
-  const projected = Math.sin(curvedAngle) * depth + (angle - curvedAngle) * tangent;
-  return {
-    x: width / 2 + Math.sign(x) * radius * projected,
-    bend: .54 * (1 - Math.exp(-3.6 * (1 - Math.cos(Math.min(angle, 1.13)))))
+const ringViewportAngle = 1.32;
+function ringProjection(width, cardWidth) {
+  // The visible strip is the inside of a cylinder, with its front edges beyond the viewport.
+  const radius = width / (2 * Math.sin(ringViewportAngle));
+  const halfCardAngle = Math.asin(cardWidth / (2 * radius));
+  return offset => {
+    const angle = Math.max(-Math.PI / 2, Math.min(Math.PI / 2, offset / cardWidth * halfCardAngle * 2));
+    return {
+      x: width / 2 + radius * Math.sin(angle),
+      bend: .86 * (1 - Math.cos(angle))
+    };
   };
 }
 function drawStripFrame(height, coverWidth, project, bandAt) {
@@ -229,10 +226,10 @@ function drawStrip(time) {
   // Keep the same curvature across the center cover as its share of the viewport changes.
   const lensWidth = Math.min(width, cw / .70);
   const ring = landscapeStrip.matches;
-  const project = x => ring ? ringProject(x, width, cw) : {x:projectX(x,width)};
+  const project = ring ? ringProjection(width,cw) : x => ({x:projectX(x,width)});
   const ch=cw*.57;
   const bandAt = (projectedX, offset) => {
-    if(ring) return Math.min(ch, height*.65) * (1 + project(offset).bend);
+    if(ring) return Math.min(ch, height*.56) * (1 + project(offset).bend);
     const edge=Math.min(1.4, Math.abs((2*projectedX-width)/lensWidth));
     const bend=2.8*Math.max(0,edge-.52)**2;
     return lensWidth < width - 1
