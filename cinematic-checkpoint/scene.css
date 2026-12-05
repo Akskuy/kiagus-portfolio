@@ -200,10 +200,11 @@ h1 span { font-weight:610;letter-spacing:-.055em;text-shadow:0 .022em .078em #29
   mask-image:linear-gradient(to bottom,rgb(0 0 0 / var(--wash,0)) 51%,#000 94%);
 }
 .stage .ink-face {
-  background-image:url('/assets/portrait-print.webp');filter:none;
-  mask-image:url('/assets/mask-close.png');mask-size:cover;mask-position:center;
+  background: transparent url('/assets/portrait-print.webp') center / cover no-repeat;
+  filter:none;
+  mask-image:none;
 }
-[data-view=about] .stage .ink-face { opacity:calc(var(--wash,0) * .24);transform:scale(.89) }
+[data-view=about] .stage .ink-face { opacity:calc(var(--wash,0) * .34);transform:none }
 [data-view=about] .stage .closeup { filter:saturate(calc(1 - var(--wash,0) * .8)) }
 .reading { padding-top:clamp(35px,7dvh,86px) }
 .reading article { padding-block:clamp(42px,8dvh,95px) }
@@ -273,8 +274,8 @@ body[data-view=contacts] #contacts.active .contact-wrap > :is(h2,.channels,form)
   .stage .closeup { background-image: url('/assets/portrait-close-mobile.webp'); }
   .stage .ink-face {
     background-image: url('/assets/portrait-print-mobile.webp');
-    mask-image: url('/assets/mask-close-mobile.png');
   }
+  [data-view=about] .stage .ink-face { opacity:calc(var(--wash,0) * .25) }
 }
 
 .stage #portrait-motion.matched-start.playing { transition:none; }
