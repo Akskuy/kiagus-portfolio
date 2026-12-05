@@ -180,6 +180,7 @@ function updateWash() {
 }
 $('#about').addEventListener('scroll',updateWash,{passive:true});
 const transitionVideo = $('#portrait-motion');
+const zoomOutSource = () => mobilePortrait.matches ? '/assets/portrait-out-mobile.mp4' : '/assets/portrait-out.mp4';
 const mobilePortrait = matchMedia('(max-width: 680px) and (orientation: portrait)');
 let transition;
 let pendingHistory;
@@ -246,10 +247,10 @@ function portraitTransition(path, from, to, controller = new AbortController(), 
   const zoomIn = ['about','contacts'].includes(to);
   const source = zoomIn
     ? (mobilePortrait.matches ? '/assets/portrait-in-mobile.mp4' : '/assets/portrait-in-v2.mp4')
-    : '/assets/portrait-out.mp4';
-  const startAt = !zoomIn && mobilePortrait.matches ? .85 : 0;
+    : zoomOutSource();
+  video.classList.toggle('matched-start', !zoomIn && mobilePortrait.matches);
   if (video.getAttribute('src') !== source) video.src = source;
-  video.currentTime = startAt;
+  video.currentTime = 0;
   video.dataset.from = from;
   video.play().catch(() => finish());
 }
@@ -292,8 +293,8 @@ function frameContacts(path, destination, controller = new AbortController(), fr
   const pullBack = leavingContacts && ['home','portfolio'].includes(destination);
   if (pullBack) {
     transitionVideo.preload = 'auto';
-    if (transitionVideo.getAttribute('src') !== '/assets/portrait-out.mp4') {
-      transitionVideo.src = '/assets/portrait-out.mp4';
+    if (transitionVideo.getAttribute('src') !== zoomOutSource()) {
+      transitionVideo.src = zoomOutSource();
     }
   }
   const animations = [

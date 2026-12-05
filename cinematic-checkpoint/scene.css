@@ -276,3 +276,5 @@ body[data-view=contacts] #contacts.active .contact-wrap > :is(h2,.channels,form)
     mask-image: url('/assets/mask-close-mobile.png');
   }
 }
+
+.stage #portrait-motion.matched-start.playing { transition:none; }
