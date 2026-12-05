@@ -245,7 +245,7 @@ body[data-view=contacts] #contacts.active .contact-wrap > :is(h2,.channels,form)
     0% { opacity:0;clip-path:inset(0 0 94% 0);filter:blur(3.2px);transform:translateY(8px) scaleY(.78) }
     32% { opacity:.74;clip-path:inset(-3px 0 48% 0);filter:blur(1.65px);transform:translateY(3px) scaleY(.91) }
     68% { opacity:1;clip-path:inset(-4px -3px 4% -3px);filter:blur(.3px);transform:none }
-    100% { opacity:1;clip-path:inset(-6px);filter:none;transform:none }
+    100% { opacity:1;clip-path:none;filter:none;transform:none }
   }
 }
 
@@ -303,3 +303,34 @@ body[data-view=contacts] #contacts.active .contact-wrap > :is(h2,.channels,form)
 #home h1 span:nth-child(2) { max-width:calc(100% - 2 * var(--pad));text-align:right }
 .jobs summary>span { max-width:calc(100% - 1.4em) }
 .reading article p + p { margin-top:1em }
+
+/* The accessible heading stays in place while its dots animate above it. */
+.particle-title { position:relative; --particle-ink:var(--yellow); }
+.bio-hero .particle-title { --particle-ink:var(--red); }
+.title-dots { position:absolute;top:-48px;left:-48px;pointer-events:none;max-width:none; }
+.particle-title:is(.dots-active,.dots-wait) { color:transparent;text-shadow:none; }
+@media (prefers-reduced-motion:no-preference) {
+  .headline-live h1 b.particle-title { animation:none; }
+}
+.about-proof { border-top:1px solid #291a1555;padding:clamp(28px,5vw,60px) 0; }
+.about-proof h3 { font-size:.9rem; }
+.about-metrics {
+  display:grid;grid-template-columns:1fr 1fr;list-style:none;margin:18px 0;padding:0;
+  border:1px solid #291a1555;border-inline:0;
+}
+.about-metrics li { display:grid;gap:6px;padding:18px 14px;align-content:start;min-width:0; }
+.about-metrics li+li { border-left:1px solid #291a1555; }
+.about-metrics strong {
+  color:var(--red);font-size:clamp(2rem,6vw,4.8rem);line-height:1;
+  letter-spacing:-.06em;font-weight:550;
+}
+.about-metrics span { line-height:1.35;font-size:.86rem;max-width:32ch; }
+.proof-link { font-size:.9rem;text-decoration:underline;text-underline-offset:3px; }
+@media (max-width:420px) {
+  .about-metrics { grid-template-columns: .8fr 1.2fr; }
+  .about-metrics li { padding-inline:8px; }
+  .about-metrics span { font-size:.8rem; }
+}
+@media (hover: hover) and (pointer: fine) {
+  #home h1 .particle-title { pointer-events:auto; }
+}

@@ -32,8 +32,28 @@ const covers = [
     ]
   },
   {
-    "slug": "data-science",
+    "slug": "its-survey",
+    "page": "data-science",
+    "art": "data-science",
     "category": "data",
+    "name": "Applied Survey & Data Processing",
+    "alt": "Decorative abstract artwork of layered blue contours",
+    "subtitle": "Independent Team Project · Department of Statistics, ITS",
+    "summary": "Helped design surveys, validate responses, and prepare datasets for an external organization.",
+    "sections": [
+      [
+        "Context",
+        "An independent team project with the Department of Statistics at Institut Teknologi Sepuluh Nopember, March–June 2024."
+      ],
+      [
+        "Contribution",
+        "I helped design survey instruments around an external organization’s requirements. Our team cleaned and validated responses, then prepared structured datasets for the organization to use."
+      ]
+    ]
+  },
+  {
+    "slug": "data-science",
+    "category": "operations",
     "name": "Pertamina Maintenance and Construction",
     "alt": "Decorative abstract artwork of layered blue contours",
     "subtitle": "Supplier data prototype",
@@ -55,7 +75,7 @@ const covers = [
   },
   {
     "slug": "3d-motion",
-    "category": "visual",
+    "category": "operations",
     "name": "Elnusa Petrofin",
     "alt": "Decorative abstract artwork of a machined impeller",
     "subtitle": "Site monitoring and incident reporting",
@@ -74,6 +94,26 @@ const covers = [
         "Operators identified and recorded incidents. The application handled the reporting and notification flow."
       ]
     ]
+  },
+  {
+    "slug": "freelance",
+    "page": "3d-motion",
+    "art": "3d-motion",
+    "category": "operations",
+    "name": "Freelance Projects",
+    "alt": "Decorative abstract artwork of a machined impeller",
+    "subtitle": "Websites, content, and AI-assisted workflows",
+    "summary": "Worked on websites, company profiles, and video content for freelance projects.",
+    "sections": [
+      [
+        "Project work",
+        "I worked on websites, company profiles, and video content for freelance projects."
+      ],
+      [
+        "Workflow",
+        "I also used AI-assisted workflows for selected AutoCAD and 3D design tasks."
+      ]
+    ]
   }
 ];
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -89,6 +129,9 @@ const lens = screen.getContext('2d');
 let position = 0, destination = 0, galleryFrame = 0, previousFrame = 0;
 let drag = null, ignoreClickUntil = 0, lastPaint = -Infinity;
 function cards() { return [...rail.querySelectorAll('.card')]; }
+function projectLink(project) {
+  return project.page ? '/work/' + project.page + '/?project=' + project.slug : '/work/' + project.slug + '/';
+}
 function visibleCovers() { return covers.filter(c => category === 'all' || c.category === category); }
 function wrap(value, count) { return ((value % count) + count) % count; }
 function updateCaption(slug) {
@@ -184,13 +227,13 @@ function renderGallery() {
   rail.classList.toggle('optical',mode==='strip' && !!lens);
   for(const cover of list){
     const link=document.createElement('a');
-    link.className='card';link.href='/work/'+cover.slug+'/';link.dataset.slug=cover.slug;
+    link.className='card';link.href=projectLink(cover);link.dataset.slug=cover.slug;
     link.setAttribute('aria-label','Open project: '+cover.name);
     const media=document.createElement('span');media.className='cover';
-    const image=new Image();image.src='/assets/'+cover.slug+'.webp';image.alt=cover.alt;
+    const image=new Image();image.src='/assets/'+(cover.art || cover.slug)+'.webp';image.alt=cover.alt;
     image.onload=()=>{lastPaint=-Infinity;scheduleStrip();};media.append(image);
     if(!reduced){
-      const film=document.createElement('video');film.src='/assets/'+cover.slug+'.mp4';
+      const film=document.createElement('video');film.src='/assets/'+(cover.art || cover.slug)+'.mp4';
       film.muted=true;film.playsInline=true;film.loop=true;film.preload='none';
       film.addEventListener('playing',()=>{film.classList.add('ready');scheduleStrip();});
       media.append(film);
@@ -405,17 +448,21 @@ function frameContacts(path, destination, controller = new AbortController(), fr
   }).catch(()=>{});
 }
 function route(path) {
-  const parts = path.split('/').filter(Boolean);
-  const cover = parts[0] === 'work' && covers.find(c => c.slug === parts[1]);
+  const url = new URL(path, location.origin);
+  const parts = url.pathname.split('/').filter(Boolean);
+  const project = url.searchParams.get('project');
+  const cover = parts[0] === 'work' && covers.find(c => project
+    ? c.slug === project && c.page === parts[1]
+    : c.slug === parts[1] && !c.page);
   const next = cover ? 'case' : ['portfolio','about','contacts'].includes(parts[0]) ? parts[0] : 'home';
   return { cover, next };
 }
 function navigate(path) {
-  if (transition || location.pathname === path) return;
+  if (transition || location.pathname + location.search === path) return;
   history.pushState({}, '', path);
   changeRoute();
 }
-function changeRoute(path = location.pathname) {
+function changeRoute(path = location.pathname + location.search) {
   stopPortraitTransition();
   const { next } = route(path);
   const fromBody = ['home','portfolio'].includes(view) && next === 'about';
@@ -431,7 +478,7 @@ function changeRoute(path = location.pathname) {
   else if (!reduced && (fromBody || fromFace)) portraitTransition(path, view, next);
   else showRoute(path);
 }
-function showRoute(path = location.pathname) {
+function showRoute(path = location.pathname + location.search) {
   const { cover, next } = route(path);
   if (cover) {
     active = cover.slug;
@@ -446,7 +493,7 @@ function showRoute(path = location.pathname) {
       paragraph.append(heading, document.createElement('br'), copy);
       return paragraph;
     }));
-    $('#next-case').href = '/work/' + covers[(covers.indexOf(cover) + 1) % covers.length].slug + '/';
+    $('#next-case').href = projectLink(covers[(covers.indexOf(cover) + 1) % covers.length]);
     $('#case').scrollTop = 0;
   }
   document.body.classList.toggle('leaving-face', !document.body.classList.contains('film-route') && (view === 'about' || view === 'contacts') && (next === 'portfolio' || next === 'home'));
@@ -485,10 +532,10 @@ document.addEventListener('click', e => {
     blockedLinkAnimations.set(a, a.animate(frames, {duration:260, easing:'ease-out'}));
     return;
   }
-  navigate(a.pathname);
+  navigate(a.pathname + a.search);
 });
 window.addEventListener('popstate', () => {
-  if (transition) pendingHistory = location.pathname;
+  if (transition) pendingHistory = location.pathname + location.search;
   else changeRoute();
 });
 window.addEventListener('keydown', e => {
@@ -752,7 +799,7 @@ async function startIntro(){
 }
 
 const aboutScroll=$('#about');
-const readingLines=$$('.reading article h3,.reading article dt,.reading article dd,.reading article>p,.reading article>div:not(.jobs)>p,.jobs details,.reading .dark-button');
+const readingLines=$$('.reading article h3,.reading article dt,.reading article dd,.reading article>p,.reading article>div:not(.jobs)>p,.jobs details,.reading .dark-button,.about-metrics li');
 if(!reduced && 'IntersectionObserver' in window){
   const readingObserver=new IntersectionObserver(entries=>{
     const entering=entries.filter(entry=>entry.isIntersecting && !entry.target.classList.contains('read-in'));
@@ -768,3 +815,130 @@ if(!reduced && 'IntersectionObserver' in window){
   }
 }
 startIntro();
+
+// Sample the actual rendered lettering so the dots keep the same alignment on
+// every screen, including when the name wraps.
+if (!reduced) {
+  const pointerFine = matchMedia('(hover: hover) and (pointer: fine)');
+  const titles = $$('.particle-title').map(element => {
+    const text = element.firstChild;
+    const canvas = document.createElement('canvas');
+    canvas.setAttribute('aria-hidden','true');
+    canvas.className = 'title-dots';
+    element.append(canvas);
+    element.classList.add('dots-wait');
+    return {element,text,canvas, visible:false, revealed:false, frame:0, points:[]};
+  });
+  const padding = 48;
+  function sampleTitle(title) {
+    const {element,text,canvas} = title;
+    const rect = element.getBoundingClientRect();
+    if (!rect.width || !rect.height) return false;
+    const sample = document.createElement('canvas');
+    sample.width=Math.ceil(rect.width);
+    sample.height=Math.ceil(rect.height);
+    const ctx=sample.getContext('2d');
+    const style=getComputedStyle(element);
+    ctx.font=style.fontWeight+' '+style.fontSize+' '+style.fontFamily;
+    ctx.letterSpacing=style.letterSpacing;
+    ctx.fillStyle=style.getPropertyValue('--particle-ink').trim() || '#fff';
+    const range=document.createRange();
+    for (const word of text.textContent.matchAll(/\S+/g)) {
+      range.setStart(text,word.index);
+      range.setEnd(text,word.index+word[0].length);
+      const box=range.getBoundingClientRect();
+      const metrics=ctx.measureText(word[0]);
+      ctx.fillText(word[0],box.left-rect.left,box.top-rect.top+metrics.fontBoundingBoxAscent);
+    }
+    const pixels=ctx.getImageData(0,0,sample.width,sample.height).data;
+    const step=Math.max(2,Math.sqrt(sample.width*sample.height/11500));
+    title.points=[];
+    for(let y=0;y<sample.height;y+=step) for(let x=0;x<sample.width;x+=step) {
+      if(pixels[(Math.floor(y)*sample.width+Math.floor(x))*4+3]<115)continue;
+      const angle=Math.random()*Math.PI*2;
+      const travel=22+Math.random()*67;
+      title.points.push({x:x+padding,y:y+padding,dx:Math.cos(angle)*travel,dy:Math.sin(angle)*travel,delay:Math.random()*.26});
+    }
+    canvas.width=sample.width+2*padding;
+    canvas.height=sample.height+2*padding;
+    canvas.style.width=canvas.width+'px';
+    canvas.style.height=canvas.height+'px';
+    title.brush=canvas.getContext('2d');
+    title.brush.fillStyle=ctx.fillStyle;
+    title.dot=step*.73;
+    return title.points.length>0;
+  }
+  function animateTitle(title, introAnimation) {
+    title.element.classList.remove('dots-wait');
+    if (!title.points.length && !sampleTitle(title)) return;
+    cancelAnimationFrame(title.frame);
+    title.element.classList.add('dots-active');
+    const start=performance.now();
+    const duration=introAnimation?1250:860;
+    const {canvas,brush}=title;
+    function draw(now) {
+      const t=Math.min(1,(now-start)/duration);
+      brush.clearRect(0,0,canvas.width,canvas.height);
+      const fade = Math.min(1,(1-t)*5);
+      brush.globalAlpha=fade;
+      title.element.style.color='color-mix(in srgb,var(--particle-ink) '+((1-fade)*100)+'%,transparent)';
+      for (const dot of title.points) {
+        let spread;
+        if (introAnimation) {
+          const arrival=Math.max(0,Math.min(1,(t-dot.delay)/.74));
+          spread=(1-arrival)**2;
+        } else {
+          const distance=Math.hypot(dot.x-title.hit.x,dot.y-title.hit.y);
+          spread=Math.sin(Math.PI*t**.67)*Math.max(0,1-distance/150);
+        }
+        brush.fillRect(dot.x+dot.dx*spread,dot.y+dot.dy*spread,title.dot,title.dot);
+      }
+      if(t<1) title.frame=requestAnimationFrame(draw);
+      else {
+        title.frame=0;
+        brush.clearRect(0,0,canvas.width,canvas.height);
+        title.element.classList.remove('dots-active');
+        title.element.style.removeProperty('color');
+      }
+    }
+    title.frame=requestAnimationFrame(draw);
+  }
+  function revealTitles() {
+    if (!intro.hidden || document.body.classList.contains('film-route')) return;
+    titles.forEach((title,index)=>{
+      const panel=title.element.closest('.panel');
+      if (!panel.classList.contains('active')) {
+        title.revealed=false;
+        title.element.classList.add('dots-wait');
+        return;
+      }
+      if (!title.visible || title.revealed) return;
+      title.revealed=true;
+      title.points=[];
+      setTimeout(()=>{
+        if (panel.classList.contains('active') && title.visible) animateTitle(title,true);
+        else {title.revealed=false;title.element.classList.remove('dots-wait');}
+      },index===1 ? 150 : 0);
+    });
+  }
+  const titleObserver=new IntersectionObserver(entries=>{
+    for (const entry of entries) {
+      const title=titles.find(item=>item.element===entry.target);
+      title.visible=entry.isIntersecting;
+    }
+    revealTitles();
+  },{threshold:.12});
+  const stateObserver=new MutationObserver(revealTitles);
+  stateObserver.observe(document.body,{attributes:true,attributeFilter:['class','data-view']});
+  stateObserver.observe(intro,{attributes:true,attributeFilter:['hidden']});
+  for (const title of titles) {
+    titleObserver.observe(title.element);
+    title.element.addEventListener('pointerenter',event=>{
+      if(!pointerFine.matches || event.pointerType!=='mouse' || title.frame || !title.revealed) return;
+      const bounds=title.element.getBoundingClientRect();
+      title.hit={x:event.clientX-bounds.left+padding,y:event.clientY-bounds.top+padding};
+      animateTitle(title,false);
+    });
+  }
+  addEventListener('resize',()=>titles.forEach(title=>{if(!title.frame)title.points=[];}));
+}
