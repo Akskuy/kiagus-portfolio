@@ -510,9 +510,9 @@ function navigate(path) {
 const galleryChrome = $$('#portfolio .gallery-bar, #portfolio .caption');
 function enterFilmstrip() {
   rail.animate([
-    {transform:'perspective(850px) translate3d(0, 8%, 610px) rotateX(-8deg)',opacity:0,filter:'blur(8px)'},
-    {opacity:1,offset:.32},
-    {transform:'perspective(850px) translate3d(0, 0, 0) rotateX(0deg)',opacity:1,filter:'blur(0)'}
+    {transform:'perspective(850px) translate3d(0, 8%, 610px) scaleX(.40)',opacity:0,filter:'blur(6px)'},
+    {transform:'perspective(850px) translate3d(0, 3%, 300px) scaleX(.77)',opacity:1,filter:'blur(0)',offset:.26},
+    {transform:'perspective(850px) translate3d(0, 0, 0) scaleX(1)',opacity:1,filter:'blur(0)'}
   ], {duration:650,easing:'cubic-bezier(.16,.75,.25,1)'});
   for(const element of galleryChrome) {
     element.animate([{opacity:0,translate:'0 7px'},{opacity:1,translate:'0 0'}], {
@@ -524,9 +524,9 @@ function exitFilmstrip(path) {
   const controller = new AbortController();
   transition = controller;
   const animations = [rail.animate([
-    {transform:'perspective(850px) translate3d(0, 0, 0) rotateX(0deg)',opacity:1,filter:'blur(0)'},
-    {opacity:1,offset:.53},
-    {transform:'perspective(850px) translate3d(0, -13%, 660px) rotateX(8deg)',opacity:0,filter:'blur(9px)'}
+    {transform:'perspective(850px) translate3d(0, 0, 0) scaleX(1)',opacity:1,filter:'blur(0)'},
+    {transform:'perspective(850px) translate3d(0, -3%, 320px) scaleX(.78)',opacity:1,filter:'blur(0)',offset:.65},
+    {transform:'perspective(850px) translate3d(0, -12%, 660px) scaleX(.34)',opacity:0,filter:'blur(7px)'}
   ], {duration:440,easing:'cubic-bezier(.42,0,.78,.58)',fill:'forwards'})];
   for(const element of galleryChrome) {
     animations.push(element.animate([{opacity:1},{opacity:0}], {duration:180,fill:'forwards'}));
