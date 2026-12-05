@@ -288,3 +288,7 @@ body[data-view=contacts] #contacts.active .contact-wrap > :is(h2,.channels,form)
   from { opacity:1 }
   to { opacity:0 }
 }
+
+@media (min-aspect-ratio: 1/1) {
+  .rail.optical { height:min(58dvh,calc(var(--lens-card) * .85)); }
+}

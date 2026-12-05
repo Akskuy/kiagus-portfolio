@@ -63,6 +63,8 @@ function drawStrip(time) {
       screen.width=Math.round(width*dpr);screen.height=Math.round(height*dpr);
     }
     lens.setTransform(dpr,0,0,dpr,0,0);lens.clearRect(0,0,width,height);
+    // Keep the same curvature across the center cover as its share of the viewport changes.
+    const lensWidth = Math.min(width, cw / .70);
     for(let i=0;i<count;i++) {
       const offset=wrap(i-position+count/2,count)-count/2;
       const center=offset*(cw+gap);
@@ -81,8 +83,11 @@ function drawStrip(time) {
       for(let j=0;j<slices;j++){
         const x=center-cw/2 + cw*j/slices;
         const x1=projectX(x,width),x2=projectX(x+cw/slices,width);
-        const edge=Math.min(1.4, Math.abs((x1+x2-width)/width));
-        const band=ch*(1 + 2.8*Math.max(0,edge-.52)**2);
+        const edge=Math.min(1.4, Math.abs((x1+x2-width)/lensWidth));
+        const bend=2.8*Math.max(0,edge-.52)**2;
+        const band=lensWidth < width - 1
+          ? ch*(1 + bend/(1+bend*ch/Math.max(1,height-ch)))
+          : ch*(1 + bend);
         lens.drawImage(img,sx+sw*j/slices,sy,sw/slices,sh,x1,(height-band)/2,x2-x1+.65,band);
       }
     }
