@@ -670,14 +670,13 @@ $('form').addEventListener('submit',e => {
 });
 showRoute();
 
-// Render the introduction from cached layers so a phone blends a handful of
-// bitmaps per frame instead of repainting individual grains during the reveal.
 const photo = $('#seated');
 const face = new Image();
 const bodyMask = new Image(); bodyMask.src='/assets/mask-seated.png';
 const faceMask = new Image();
 const eyes = new Image(); eyes.src='/assets/eyes.webp';
 const intro = $('#intro');
+const introStage = $('.stage');
 const brushCanvas = document.createElement('canvas');
 brushCanvas.className='touch-film';
 brushCanvas.setAttribute('aria-hidden','true');
@@ -820,7 +819,9 @@ document.addEventListener('pointerdown',touchPortrait,{passive:true});document.a
 let timer;
 addEventListener('resize',()=>{clearTimeout(timer);timer=setTimeout(()=>{stamps=[];centerCover(active);},100);});
 function finishIntro(){
-  intro.hidden=true;document.body.classList.toggle('headline-live',view==='home');
+  intro.hidden=true;
+  introStage.style.removeProperty('--intro-color');
+  document.body.classList.toggle('headline-live',view==='home');
   document.body.classList.remove('opening');
 }
 function introCloud(img, mask, width, height, pale) {
@@ -832,12 +833,15 @@ function introCloud(img, mask, width, height, pale) {
     const px=Math.min(width-1,Math.floor(x+Math.random()*spacing));
     const py=Math.min(height-1,Math.floor(y+Math.random()*spacing));
     const i=4*(py*width+px);
-    const subject=outline ? outline[i+3]>110 : true;
+    const subject=outline ? outline[i+3]/255 : 1;
     const light=(pixels[i]*.30+pixels[i+1]*.59+pixels[i+2]*.11)/255;
-    const strength=pale ? 1-light : light;
-    if(Math.random()>Math.min(.97,(subject?.43:.03)+strength*(subject?1.36:.60))) continue;
-    const start=(subject?.20:1.77)+Math.random()*(subject?.74:.55);
-    const travel=(subject?.60:.47)+Math.random()*.24;
+    // Match the paper wash at the bottom of the live About portrait.
+    const paper=Math.max(0,Math.min(1,(py/height-.51)/.43));
+    const strength=pale ? (1-light)*(1-paper) : light;
+    const density=.03+subject*.29+strength*(.55+subject*.72);
+    if(Math.random()>Math.min(.97,density)) continue;
+    const start=.20+(1-subject)*1.35+Math.random()*.72;
+    const travel=.47+subject*.13+Math.random()*.24;
     const angle=Math.random()*Math.PI*2;
     const radius=(.12+Math.random()*.31)*Math.min(width,height);
     groups[Math.min(6,Math.floor(strength*7))].push({
@@ -880,7 +884,6 @@ async function startIntro(){
   const width=innerWidth,height=innerHeight;
   sizeCanvas(introCanvas,width,height);
   const groups=introCloud(img,mask,width,height,pale);
-  const rect=photoRect(img,width,height);
   const ease=value=>{
     const p=Math.max(0,Math.min(1,value));
     return p*p*(3-2*p);
@@ -891,19 +894,13 @@ async function startIntro(){
     if(view!==startPage || intro.hidden){finishIntro();return;}
     const t=(now-start)/1000;
     introBrush.clearRect(0,0,width,height);
-    const exposure=ease((t-2.52)/.78);
-    const color=ease((t-2.87)/.61);
-    if(exposure>0){
-      introBrush.globalAlpha=exposure;
-      introBrush.filter='grayscale('+(1-color)+') brightness('+(.64+color*.36)+')';
-      introBrush.drawImage(img,...rect);
-      introBrush.filter='none';
-    }
+    // Reveal the already-rendered stage instead of swapping in a separately cropped photograph.
+    const exposure=ease((t-1.90)/1.34);
+    const color=ease((t-2.30)/.94);
+    introStage.style.setProperty('--intro-color',String(color));
     drawIntroCloud(groups,t,exposure,pale);
-    intro.style.opacity=String(1-ease((t-3.21)/.53));
-    if(t>3.29)document.body.classList.remove('opening');
-    if(t>3.33 && view==='home')document.body.classList.add('headline-live');
-    if(t<3.77)requestAnimationFrame(animate);
+    intro.style.opacity=String(1-exposure);
+    if(t<3.24 && innerWidth===width && innerHeight===height) requestAnimationFrame(animate);
     else finishIntro();
   }
   requestAnimationFrame(animate);

@@ -394,3 +394,7 @@ body[data-view=contacts] #contacts.active .contact-wrap > :is(h2,.channels,form)
 @media(orientation:portrait) {
   .rail.optical { height:min(50dvh,calc(var(--lens-card) * 1.02)); }
 }
+
+.opening .stage {
+  filter:saturate(var(--intro-color,0)) brightness(calc(.76 + var(--intro-color,0) * .24));
+}
