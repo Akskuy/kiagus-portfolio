@@ -347,7 +347,7 @@ body[data-view=contacts] #contacts.active .contact-wrap > :is(h2,.channels,form)
 .tool-group h4 { font-size:.81rem;font-weight:650;margin:0 0 10px; }
 .tool-marquee { overflow:hidden;mask-image:linear-gradient(to right,transparent,#000 5%,#000 95%,transparent); }
 .tool-track { display:flex;width:max-content;animation:tools-drift 25s linear infinite; }
-.tool-group:nth-of-type(even) .tool-track { animation-duration:31s; }
+.tool-group:nth-of-type(even) .tool-track { animation-duration:31s;animation-direction:reverse; }
 #about:not(.active) .tool-track,.tool-marquee:hover .tool-track { animation-play-state:paused; }
 @keyframes tools-drift { from {transform:translateX(-33.333333%)} to {transform:translateX(0)} }
 .tool-set { display:flex;flex:none;gap:10px;padding:0 10px 0 0;margin:0;list-style:none; }
