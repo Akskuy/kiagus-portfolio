@@ -979,7 +979,7 @@ if (!reduced && 'IntersectionObserver' in window) {
       points.push({
         x,y,line:Math.max(0,line),size:step*.78,color:'rgb('+pixels[i]+','+pixels[i+1]+','+pixels[i+2]+')',
         dx:Math.cos(angle)*travel,dy:Math.sin(angle)*travel,
-        start:Math.random(), gust:Math.random()*Math.PI*2,
+        start:Math.random(),
       });
     }
     return {points,lines};
@@ -1024,11 +1024,11 @@ if (!reduced && 'IntersectionObserver' in window) {
       }
       const rect=element.getBoundingClientRect();
       const fade=Math.min(1,(1-t)*5);
-      const readProgress=Math.min(motion.lines.length, Math.max(0,(t-.45)/.52)*motion.lines.length);
+      const readProgress=Math.min(motion.lines.length, Math.max(0,(t-.53)/.44)*motion.lines.length);
       if(motion.hit) {
         element.style.setProperty('--text-opacity',1-fade);
       } else {
-        element.style.setProperty('--text-opacity',t>.45 ? 1 : 0);
+        element.style.setProperty('--text-opacity',t>.53 ? 1 : 0);
         revealText(element,motion.lines,readProgress,rect);
       }
       for (const dot of motion.points) {
@@ -1043,21 +1043,19 @@ if (!reduced && 'IntersectionObserver' in window) {
         } else {
           const line=motion.lines[dot.line];
           const across=Math.max(0,Math.min(1,(dot.x-line.left)/Math.max(1,line.right-line.left)));
-          const settle=.45+.52*(dot.line+across)/motion.lines.length;
-          const travel=.30+dot.start*.15;
+          const settle=.53+.44*(dot.line+across)/motion.lines.length;
+          const travel=.46+dot.start*.06;
           const arrival=Math.max(0,Math.min(1,(t-settle+travel)/travel));
           if(arrival===0 || t>settle+.07) continue;
-          const slide=1-(1-arrival)**2;
-          const fall=arrival**1.55;
-          const fromX=-20+dot.start*58;
-          const fromY=-38-dot.start*66;
-          // Shared gusts carry the stream; individual eddies disperse it before landing.
-          const airflow=Math.sin(Math.PI*arrival)*(1-arrival);
-          const gust=Math.sin(t*12+targetY*.009);
-          const eddy=dot.gust+arrival*9;
-          const drift=Math.min(width*.25,150);
-          x=fromX+(targetX-fromX)*slide+airflow*(drift*(gust+Math.sin(eddy)*.85)+dot.dx);
-          y=fromY+(targetY-fromY)*fall+airflow*(Math.cos(eddy)*65+dot.dy*.55);
+          const approach=arrival*arrival*(3-2*arrival);
+          const fromX=-32+dot.start*50;
+          const fromY=-30-dot.start*54;
+          // Both turns share a rhythm; a small amount of spread preserves the visible stream.
+          const envelope=Math.sin(arrival*Math.PI);
+          const swing=Math.sin(arrival*Math.PI*2)*envelope;
+          const strength=swing>0 ? Math.min(width*.44,235) : Math.min(width*.32,180,40+targetX*.6);
+          x=fromX+(targetX-fromX)*approach+strength*swing+dot.dx*.23*envelope;
+          y=fromY+(targetY-fromY)*approach+95*swing+dot.dy*.23*envelope;
           brush.globalAlpha=Math.min(1,arrival*7)*Math.min(1,Math.max(0,(settle+.07-t)/.07));
         }
         brush.fillStyle=dot.color;
