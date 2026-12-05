@@ -555,7 +555,7 @@ updateClock(); setInterval(updateClock,15000);
 $('form').addEventListener('submit',e => {
   e.preventDefault();
   const data = new FormData(e.currentTarget);
-  location.href = 'mailto:Arifkiagus577@gmail.com?subject=' + encodeURIComponent('Portfolio enquiry from ' + data.get('name')) + '&body=' + encodeURIComponent(data.get('message') + '\n\n' + data.get('name') + '\n' + data.get('reply'));
+  location.href = document.querySelector('#contacts .channels a[href^="mailto:"]').href + '?subject=' + encodeURIComponent('Portfolio enquiry from ' + data.get('name')) + '&body=' + encodeURIComponent(data.get('message') + '\n\n' + data.get('name') + '\n' + data.get('reply'));
 });
 showRoute();
 
