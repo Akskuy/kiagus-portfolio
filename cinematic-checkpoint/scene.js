@@ -999,6 +999,7 @@ if (!reduced && 'IntersectionObserver' in window) {
     entry.element.classList.remove('dots-wait','dots-active');
     entry.element.style.removeProperty('--text-opacity');
     entry.element.style.removeProperty('clip-path');
+    entry.element.style.removeProperty('mask-image');
     running.delete(entry);
   }
 
@@ -1023,10 +1024,12 @@ if (!reduced && 'IntersectionObserver' in window) {
         continue;
       }
       const rect=element.getBoundingClientRect();
-      const fade=Math.min(1,(1-t)*5);
       const readProgress=Math.min(motion.lines.length, Math.max(0,(t-.53)/.44)*motion.lines.length);
+      const breakup=motion.hit ? Math.sin(Math.PI*t**.64) : 0;
       if(motion.hit) {
-        element.style.setProperty('--text-opacity',1-fade);
+        const {x,y}=motion.hit;
+        element.style.setProperty('--text-opacity',1);
+        element.style.maskImage=`radial-gradient(circle at ${x}px ${y}px,rgba(0,0,0,${1-breakup}) 0 42px,#000 105px)`;
       } else {
         element.style.setProperty('--text-opacity',t>.53 ? 1 : 0);
         revealText(element,motion.lines,readProgress,rect);
@@ -1035,11 +1038,14 @@ if (!reduced && 'IntersectionObserver' in window) {
         const targetX=rect.left+dot.x,targetY=rect.top+dot.y;
         let x,y;
         if (motion.hit) {
-          brush.globalAlpha=fade;
-          const distance=Math.hypot(dot.x-motion.hit.x,dot.y-motion.hit.y);
-          const scatter=Math.sin(Math.PI*t**.67)*Math.max(0,1-distance/150);
-          x=targetX+dot.dx*scatter;
-          y=targetY+dot.dy*scatter;
+          const dx=dot.x-motion.hit.x, dy=dot.y-motion.hit.y;
+          const distance=Math.hypot(dx,dy);
+          const local=Math.max(0,Math.min(1,(105-distance)/63));
+          if(!local) continue;
+          const scatter=breakup*local;
+          brush.globalAlpha=scatter;
+          x=targetX+(dot.dx*.66+dx*.44)*scatter;
+          y=targetY+(dot.dy*.66+dy*.44)*scatter;
         } else {
           const line=motion.lines[dot.line];
           const across=Math.max(0,Math.min(1,(dot.x-line.left)/Math.max(1,line.right-line.left)));
@@ -1071,8 +1077,10 @@ if (!reduced && 'IntersectionObserver' in window) {
       finish(entry);
       return;
     }
+    if(hit && !points.some(dot=>Math.hypot(dot.x-hit.x,dot.y-hit.y)<105)) return;
+    if(hit) entry.element.style.setProperty('--text-opacity',1);
     entry.element.classList.add('dots-active');
-    running.set(entry,{points,lines,hit,start:performance.now()+delay,duration:hit?860:Math.min(2500,1270+lines.length*150)});
+    running.set(entry,{points,lines,hit,start:performance.now()+delay,duration:hit?520:Math.min(2500,1270+lines.length*150)});
     if(!frame) frame=requestAnimationFrame(draw);
   }
 
@@ -1109,11 +1117,14 @@ if (!reduced && 'IntersectionObserver' in window) {
       entry.shown=true;
       finish(entry);
     });
-    if(!element.classList.contains('particle-title')) continue;
-    element.addEventListener('pointerenter',event=>{
+    element.addEventListener('pointermove',event=>{
       if(!finePointer.matches || event.pointerType!=='mouse' || !entry.shown || running.has(entry)) return;
       const bounds=element.getBoundingClientRect();
-      launch(entry,0,{x:event.clientX-bounds.left,y:event.clientY-bounds.top});
+      const hit={x:event.clientX-bounds.left,y:event.clientY-bounds.top};
+      if(entry.lastHit && Math.hypot(hit.x-entry.lastHit.x,hit.y-entry.lastHit.y)<36) return;
+      entry.lastHit=hit;
+      launch(entry,0,hit);
     });
+    element.addEventListener('pointerleave',()=>{entry.lastHit=null;});
   }
 }
