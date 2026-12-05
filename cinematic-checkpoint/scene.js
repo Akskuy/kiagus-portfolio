@@ -8,7 +8,7 @@ const covers = [
     "name": "AK Studio",
     "alt": "AK Studio logo",
     "subtitle": "An AI-assisted workflow for short-form video",
-    "summary": "Built a workflow for selecting and editing short clips from long videos. In the first week of Content Rewards, 38 videos reached an estimated 100,000+ combined views, based on my recollection.",
+    "summary": "Built an AI-assisted workflow to shortlist clips, check campaign requirements, and prepare editing directions.",
     "sections": [
       [
         "Problem",
@@ -178,17 +178,25 @@ function ringProjection(width, cardWidth) {
 }
 function drawStripFrame(height, coverWidth, project, bandAt) {
   const halfWidth = coverWidth / 2;
-  const margin = Math.max(10, Math.min(14, coverWidth * .037)) + Math.min(22, coverWidth * .06) * frameExpansion;
+  const restingGap = Math.max(10, Math.min(14, coverWidth * .037));
+  const requestedGap = restingGap + Math.min(22, coverWidth * .06) * frameExpansion;
   const samples = Array.from({length:33}, (_, i) => {
     const offset = -halfWidth + coverWidth * i / 32;
     const x = project(offset).x;
     return {x, halfBand:bandAt(x,offset)/2};
   });
+  const maxHalfBand = Math.max(...samples.map(sample=>sample.halfBand));
+  const slopeAt = i => {
+    const previous=samples[Math.max(0,i-1)], next=samples[Math.min(samples.length-1,i+1)];
+    return (next.halfBand-previous.halfBand)/(next.x-previous.x);
+  };
+  const cornerSlope = Math.max(Math.abs(slopeAt(0)),Math.abs(slopeAt(samples.length-1)));
+  const availableGap = (height/2-maxHalfBand-3)/(Math.hypot(1,cornerSlope)+cornerSlope);
+  const margin = Math.max(1,Math.min(requestedGap,availableGap));
   function outline(fringing, color) {
     const gap=margin+fringing;
     const points = samples.map(({x,halfBand},i) => {
-      const previous=samples[Math.max(0,i-1)], next=samples[Math.min(samples.length-1,i+1)];
-      const slope=(next.halfBand-previous.halfBand)/(next.x-previous.x);
+      const slope=slopeAt(i);
       const normal=Math.hypot(1,slope);
       const side=i===0 ? -1 : i===samples.length-1 ? 1 : 0;
       // Offset perpendicular to the curve, and meet the vertical sides at the corners.
@@ -904,6 +912,24 @@ async function startIntro(){
 startIntro();
 
 if (!reduced && 'IntersectionObserver' in window) {
+  const count = $('#workflow-count');
+  const total = Number(count.textContent);
+  const counterObserver = new IntersectionObserver(entries => {
+    if(view!=='about'||!entries.some(entry=>entry.isIntersecting)) return;
+    counterObserver.disconnect();
+    const start = performance.now();
+    function countStages(time) {
+      const step = Math.min(total, 1 + Math.floor(Math.max(0,time-start)/240));
+      count.textContent = step;
+      if(step<total) requestAnimationFrame(countStages);
+    }
+    count.textContent='1';
+    requestAnimationFrame(countStages);
+  }, {root:$('#about'),threshold:.5});
+  counterObserver.observe(count);
+}
+
+if (!reduced && 'IntersectionObserver' in window) {
   const canvas=document.createElement('canvas');
   canvas.className='title-dots';
   canvas.setAttribute('aria-hidden','true');
@@ -914,7 +940,7 @@ if (!reduced && 'IntersectionObserver' in window) {
   const selector=[
     '#home .particle-title','#about .bio-hero h2','#about .bio-hero p',
     '#about .reading h3','#about .reading h4','#about .reading p','#about .reading dt','#about .reading dd',
-    '#about .reading summary','#about .about-metrics strong','#about .about-metrics span',
+    '#about .reading summary',
     '#about .proof-link','#about .reading .dark-button',
   ].join(',');
   const entries=new Map($$(selector).map(element=>{
