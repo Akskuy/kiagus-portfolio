@@ -979,7 +979,7 @@ if (!reduced && 'IntersectionObserver' in window) {
       points.push({
         x,y,line:Math.max(0,line),size:step*.78,color:'rgb('+pixels[i]+','+pixels[i+1]+','+pixels[i+2]+')',
         dx:Math.cos(angle)*travel,dy:Math.sin(angle)*travel,
-        start:Math.random(),
+        start:Math.random(), gust:Math.random()*Math.PI*2,
       });
     }
     return {points,lines};
@@ -1024,11 +1024,11 @@ if (!reduced && 'IntersectionObserver' in window) {
       }
       const rect=element.getBoundingClientRect();
       const fade=Math.min(1,(1-t)*5);
-      const readProgress=Math.min(motion.lines.length, Math.max(0,(t-.34)/.63)*motion.lines.length);
+      const readProgress=Math.min(motion.lines.length, Math.max(0,(t-.45)/.52)*motion.lines.length);
       if(motion.hit) {
         element.style.setProperty('--text-opacity',1-fade);
       } else {
-        element.style.setProperty('--text-opacity',t>.34 ? 1 : 0);
+        element.style.setProperty('--text-opacity',t>.45 ? 1 : 0);
         revealText(element,motion.lines,readProgress,rect);
       }
       for (const dot of motion.points) {
@@ -1043,16 +1043,21 @@ if (!reduced && 'IntersectionObserver' in window) {
         } else {
           const line=motion.lines[dot.line];
           const across=Math.max(0,Math.min(1,(dot.x-line.left)/Math.max(1,line.right-line.left)));
-          const settle=.34+.63*(dot.line+across)/motion.lines.length;
-          const travel=.28+dot.start*.07;
+          const settle=.45+.52*(dot.line+across)/motion.lines.length;
+          const travel=.30+dot.start*.15;
           const arrival=Math.max(0,Math.min(1,(t-settle+travel)/travel));
           if(arrival===0 || t>settle+.07) continue;
           const slide=1-(1-arrival)**2;
           const fall=arrival**1.55;
           const fromX=-20+dot.start*58;
           const fromY=-38-dot.start*66;
-          x=fromX+(targetX-fromX)*slide+Math.sin(Math.PI*arrival)*dot.dx*.34;
-          y=fromY+(targetY-fromY)*fall;
+          // Shared gusts carry the stream; individual eddies disperse it before landing.
+          const airflow=Math.sin(Math.PI*arrival)*(1-arrival);
+          const gust=Math.sin(t*12+targetY*.009);
+          const eddy=dot.gust+arrival*9;
+          const drift=Math.min(width*.25,150);
+          x=fromX+(targetX-fromX)*slide+airflow*(drift*(gust+Math.sin(eddy)*.85)+dot.dx);
+          y=fromY+(targetY-fromY)*fall+airflow*(Math.cos(eddy)*65+dot.dy*.55);
           brush.globalAlpha=Math.min(1,arrival*7)*Math.min(1,Math.max(0,(settle+.07-t)/.07));
         }
         brush.fillStyle=dot.color;
