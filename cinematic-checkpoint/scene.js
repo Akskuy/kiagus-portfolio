@@ -171,12 +171,12 @@ function ringProject(x, width, cardWidth) {
     opacity: Math.min(1, (ringEdge - Math.abs(angle)) / .24)
   };
 }
-function drawStripFrame(width, height, coverWidth, bandAt) {
+function drawStripFrame(height, coverWidth, project, bandAt) {
   const margin = Math.max(6, Math.min(9, coverWidth * .02)) + Math.min(22, coverWidth * .06) * frameExpansion;
   const halfWidth = coverWidth / 2;
-  const span = halfWidth + margin;
-  const xAt = (side, offset) => width / 2 + (offset / halfWidth) * span + side;
-  const yAt = (sign, offset) => height / 2 + sign * (bandAt(width / 2 + offset, offset) / 2 + margin);
+  const sideMargin = margin + 6;
+  const xAt = (fringing, offset) => project(offset).x + (offset / halfWidth) * sideMargin + fringing;
+  const yAt = (sign, offset) => height / 2 + sign * (bandAt(project(offset).x, offset) / 2 + margin);
   function outline(fringing, color) {
     lens.beginPath();
     lens.moveTo(xAt(fringing, -halfWidth), yAt(-1, -halfWidth));
@@ -259,7 +259,7 @@ function drawStrip(time) {
     }
   }
   lens.globalAlpha=1;
-  drawStripFrame(width,height,cw,bandAt);
+  drawStripFrame(height,cw,project,bandAt);
   if(position !== destination || frameExpansion !== targetExpansion) scheduleStrip();
 }
 function scheduleStrip(){if(!galleryFrame)galleryFrame=requestAnimationFrame(drawStrip);}
