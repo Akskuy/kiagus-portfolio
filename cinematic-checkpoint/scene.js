@@ -101,7 +101,7 @@ const covers = [
   {
     "slug": "freelance",
     "page": "3d-motion",
-    "thumbnail": "/assets/project-covers/freelance-light.webp?v=3",
+    "thumbnail": "/assets/project-covers/freelance-light.webp?v=4",
     "category": "operations",
     "name": "Freelance Projects",
     "alt": "Illustration of sequential video frames and an editing timeline beside an industrial CAD model",
@@ -130,7 +130,7 @@ screen.className = 'gallery-lens';
 screen.setAttribute('aria-hidden','true');
 const lens = screen.getContext('2d');
 let position = 0, destination = 0, galleryFrame = 0, previousFrame = 0;
-let drag = null, ignoreClickUntil = 0, lastPaint = -Infinity;
+let drag = null, ignoreClickUntil = 0, frameExpansion = 0;
 function cards() { return [...rail.querySelectorAll('.card')]; }
 function projectLink(project) {
   return project.page ? '/work/' + project.page + '/?project=' + project.slug : '/work/' + project.slug + '/';
@@ -171,101 +171,103 @@ function ringProject(x, width, cardWidth) {
     opacity: Math.min(1, (ringEdge - Math.abs(angle)) / .24)
   };
 }
-function drawStripFrame(width, height, coverWidth, coverHeight) {
-  const padding = Math.min(12, coverWidth * .035);
-  const left = (width-coverWidth)/2-padding, right = width-left;
-  const top = (height-coverHeight)/2-padding, bottom = height-top;
-  lens.strokeStyle = 'rgba(247, 230, 201, .42)';
-  lens.lineWidth = 1;
-  lens.strokeRect(left, top, right-left, bottom-top);
-  lens.beginPath();
-  for (const x of [left, right]) {
-    for (const y of [top, bottom]) {
-      lens.moveTo(x-4,y); lens.lineTo(x+4,y);
-      lens.moveTo(x,y-4); lens.lineTo(x,y+4);
+function drawStripFrame(width, height, coverWidth, bandAt) {
+  const margin = Math.min(22, coverWidth * .06) * frameExpansion;
+  const halfWidth = coverWidth / 2;
+  const span = halfWidth + margin;
+  const xAt = (side, offset) => width / 2 + (offset / halfWidth) * span + side;
+  const yAt = (sign, offset) => height / 2 + sign * (bandAt(width / 2 + offset, offset) / 2 + margin);
+  function outline(fringing, color) {
+    lens.beginPath();
+    lens.moveTo(xAt(fringing, -halfWidth), yAt(-1, -halfWidth));
+    for (let i=1; i<=24; i++) {
+      const offset = -halfWidth + coverWidth * i / 24;
+      lens.lineTo(xAt(fringing,offset), yAt(-1,offset));
     }
+    for (let i=24; i>=0; i--) {
+      const offset = -halfWidth + coverWidth * i / 24;
+      lens.lineTo(xAt(fringing,offset), yAt(1,offset));
+    }
+    lens.closePath();
+    lens.strokeStyle=color;
+    lens.stroke();
   }
-  lens.strokeStyle = 'rgba(247, 230, 201, .75)';
-  lens.stroke();
-  lens.strokeStyle = 'rgba(233, 124, 77, .27)';
-  lens.strokeRect(left-1.5, top, right-left, bottom-top);
-  lens.strokeStyle = 'rgba(102, 184, 181, .24)';
-  lens.strokeRect(left+1.5, top, right-left, bottom-top);
+  lens.lineWidth=1;
+  outline(-1,'rgba(233, 124, 77, .27)');
+  outline(1,'rgba(102, 184, 181, .24)');
+  outline(0,'rgba(247, 230, 201, .73)');
 }
 function drawStrip(time) {
   galleryFrame = 0;
   if(view !== 'portfolio' || mode !== 'strip' || !lens) return;
-  const elapsed = Math.min(50, time - previousFrame || 16);
+  const elapsed = Math.min(32, time - previousFrame || 16);
   previousFrame = time;
-  if(!drag) position += (destination - position) * (reduced ? 1 : 1 - Math.exp(-elapsed/85));
+  position += (destination - position) * (reduced ? 1 : 1 - Math.exp(-elapsed/(drag?.moved ? 38 : 96)));
   if(Math.abs(destination-position) < .001) position = destination;
   const entries = cards(), count = entries.length;
   if(!count) return;
   const focused = entries[wrap(Math.round(position),count)];
   if(active !== focused.dataset.slug) updateCaption(focused.dataset.slug);
-  const moving = position !== destination || !!drag;
-  if(moving || time-lastPaint >= 40) {
-    const width=rail.clientWidth, height=rail.clientHeight, cw=cardWidth(), gap=cw*.07;
-    const dpr=Math.min(1.5,devicePixelRatio || 1);
-    if(screen.width!==Math.round(width*dpr) || screen.height!==Math.round(height*dpr)){
-      screen.width=Math.round(width*dpr);screen.height=Math.round(height*dpr);
-    }
-    lens.setTransform(dpr,0,0,dpr,0,0);lens.clearRect(0,0,width,height);
-    // Keep the same curvature across the center cover as its share of the viewport changes.
-    const lensWidth = Math.min(width, cw / .70);
-    const ring = landscapeStrip.matches;
-    const project = x => ring ? ringProject(x, width, cw) : {x:projectX(x,width)};
-    for(let i=0;i<count;i++) {
-      const offset=wrap(i-position+count/2,count)-count/2;
-      const center=offset*(cw+gap);
-      const left=project(center-cw/2).x,right=project(center+cw/2).x;
-      // Hide the seam while the card farthest from the center wraps to the other side.
-      const visibility = ring && count > 1 ? Math.min(1, (count / 2 - Math.abs(offset)) / .26) : 1;
-      const el=entries[i];
-      el.style.left=left+'px';el.style.width=(right-left)+'px';
-      el.tabIndex=focused===el ? 0 : -1;
-      el.style.pointerEvents=visibility < .22 || right <= left ? 'none' : '';
-      if(right<0 || left>width || right<=left || !visibility) continue;
-      const img=el.querySelector('img');
-      const iw=img.naturalWidth, ih=img.naturalHeight;
-      if(!iw || !ih) continue;
-      const ch=cw*.57, scale=Math.max(cw/iw,ch/ih), sw=cw/scale, sh=ch/scale;
-      const sx=(iw-sw)/2, sy=(ih-sh)/2;
-      const slices=reduced && !ring ? 1 : 92;
-      for(let j=0;j<slices;j++){
-        const x=center-cw/2 + cw*j/slices;
-        const x1=project(x).x,x2=project(x+cw/slices).x;
-        if(x2<=x1) continue;
-        if(ring) {
-          const slice = project(x+cw/(2*slices));
-          const band = Math.min(ch, height*.65) * (1 + slice.bend);
-          lens.globalAlpha=visibility*slice.opacity;
-          lens.drawImage(img,sx+sw*j/slices,sy,sw/slices,sh,x1,(height-band)/2,x2-x1+.6,band);
-          continue;
-        }
-        const edge=Math.min(1.4, Math.abs((x1+x2-width)/lensWidth));
-        const bend=2.8*Math.max(0,edge-.52)**2;
-        const band=lensWidth < width - 1
-          ? ch*(1 + bend/(1+bend*ch/Math.max(1,height-ch)))
-          : ch*(1 + bend);
-        lens.drawImage(img,sx+sw*j/slices,sy,sw/slices,sh,x1,(height-band)/2,x2-x1+.65,band);
-      }
-    }
-    lens.globalAlpha=1;
-    const frameHeight = ring
-      ? Math.min(cw*.57,height*.65) * (1 + project(cw/2).bend)
-      : Math.min(cw*.6,height*.83);
-    drawStripFrame(width,height,cw,frameHeight);
-    lastPaint=time;
+  const moving = position !== destination || !!drag?.moved;
+  const targetExpansion = drag?.moved || moving ? 1 : 0;
+  frameExpansion += (targetExpansion-frameExpansion) * (reduced ? 1 : 1-Math.exp(-elapsed/86));
+  if(Math.abs(targetExpansion-frameExpansion)<.003) frameExpansion=targetExpansion;
+  const width=rail.clientWidth, height=rail.clientHeight, cw=cardWidth(), gap=cw*.07;
+  const dpr=Math.min(1.5,devicePixelRatio || 1);
+  if(screen.width!==Math.round(width*dpr) || screen.height!==Math.round(height*dpr)){
+    screen.width=Math.round(width*dpr);screen.height=Math.round(height*dpr);
   }
-  if(moving) scheduleStrip();
+  lens.setTransform(dpr,0,0,dpr,0,0);lens.clearRect(0,0,width,height);
+  // Keep the same curvature across the center cover as its share of the viewport changes.
+  const lensWidth = Math.min(width, cw / .70);
+  const ring = landscapeStrip.matches;
+  const project = x => ring ? ringProject(x, width, cw) : {x:projectX(x,width)};
+  const ch=cw*.57;
+  const bandAt = (projectedX, offset) => {
+    if(ring) return Math.min(ch, height*.65) * (1 + project(offset).bend);
+    const edge=Math.min(1.4, Math.abs((2*projectedX-width)/lensWidth));
+    const bend=2.8*Math.max(0,edge-.52)**2;
+    return lensWidth < width - 1
+      ? ch*(1 + bend/(1+bend*ch/Math.max(1,height-ch)))
+      : ch*(1 + bend);
+  };
+  for(let i=0;i<count;i++) {
+    const offset=wrap(i-position+count/2,count)-count/2;
+    const center=offset*(cw+gap);
+    const left=project(center-cw/2).x,right=project(center+cw/2).x;
+    // Hide the seam while the card farthest from the center wraps to the other side.
+    const visibility = ring && count > 1 ? Math.min(1, (count / 2 - Math.abs(offset)) / .26) : 1;
+    const el=entries[i];
+    el.style.left=left+'px';el.style.width=(right-left)+'px';
+    el.tabIndex=focused===el ? 0 : -1;
+    el.style.pointerEvents=visibility < .22 || right <= left ? 'none' : '';
+    if(right<0 || left>width || right<=left || !visibility) continue;
+    const img=el.querySelector('img');
+    const iw=img.naturalWidth, ih=img.naturalHeight;
+    if(!iw || !ih) continue;
+    const scale=Math.max(cw/iw,ch/ih), sw=cw/scale, sh=ch/scale;
+    const sx=(iw-sw)/2, sy=(ih-sh)/2;
+    const slices=92;
+    for(let j=0;j<slices;j++){
+      const x=center-cw/2 + cw*j/slices;
+      const x1=project(x).x,x2=project(x+cw/slices).x;
+      if(x2<=x1) continue;
+      const sliceOffset=x+cw/(2*slices);
+      const band=bandAt((x1+x2)/2,sliceOffset);
+      if(ring) lens.globalAlpha=visibility*project(sliceOffset).opacity;
+      lens.drawImage(img,sx+sw*j/slices,sy,sw/slices,sh,x1,(height-band)/2,x2-x1+.65,band);
+    }
+  }
+  lens.globalAlpha=1;
+  drawStripFrame(width,height,cw,bandAt);
+  if(position !== destination || frameExpansion !== targetExpansion) scheduleStrip();
 }
 function scheduleStrip(){if(!galleryFrame)galleryFrame=requestAnimationFrame(drawStrip);}
 function centerCover(slug){
   if(mode!=='strip') return;
   const index=cards().findIndex(c=>c.dataset.slug===slug);
   if(index<0) return;
-  position=destination=index;lastPaint=-Infinity;scheduleStrip();
+  position=destination=index;frameExpansion=0;scheduleStrip();
 }
 function renderGallery() {
   const list=visibleCovers();
@@ -280,7 +282,7 @@ function renderGallery() {
     link.setAttribute('aria-label','Open project: '+cover.name);
     const media=document.createElement('span');media.className='cover';
     const image=new Image();image.src=cover.thumbnail;image.alt=cover.alt;
-    image.onload=()=>{lastPaint=-Infinity;scheduleStrip();};media.append(image);
+    image.onload=scheduleStrip;media.append(image);
     const label=document.createElement('span');label.className='card-text';label.textContent=cover.name;
     const note=document.createElement('small');note.textContent=cover.summary;
     label.append(note);link.append(media,label);rail.append(link);
@@ -311,14 +313,14 @@ rail.addEventListener('pointermove',e=>{
   drag.moved=true;
   const width=cardWidth()*1.07;
   drag.velocity=(drag.last-e.clientX)/width/Math.max(8,e.timeStamp-drag.time);
-  position=destination=drag.origin-delta/width;
+  destination=drag.origin-delta/width;
   drag.last=e.clientX;drag.time=e.timeStamp;scheduleStrip();
 });
 function releaseDrag(e){
   if(!drag || drag.id!==e.pointerId)return;
   if(drag.moved){
     const coast=e.timeStamp-drag.time<100 ? Math.max(-1,Math.min(1,drag.velocity*175)) : 0;
-    destination=Math.round(position+coast);ignoreClickUntil=performance.now()+220;
+    destination=Math.round(destination+coast);ignoreClickUntil=performance.now()+220;
     if(rail.hasPointerCapture(e.pointerId))rail.releasePointerCapture(e.pointerId);
   }
   drag=null;scheduleStrip();
